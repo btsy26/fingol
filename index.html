@@ -1,782 +1,1509 @@
-
 <!doctype html>
 <html lang="id">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#0b1020">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Arah">
-  <meta name="description" content="Pantau target finansial dan portofolio multi-aset Anda.">
-  <title>Arah — Financial Goals</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    :root{color-scheme:dark;--bg:#0b1020;--panel:#121a2d;--muted:#8b96ad;--line:rgba(255,255,255,.08);--lime:#c8f169;--mint:#53dfb2;--rose:#fb7185}
-    *{box-sizing:border-box}
-    body{margin:0;background:var(--bg);color:#f5f7fb;font-family:'DM Sans',system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
-    h1,h2,h3,.display{font-family:Manrope,system-ui,-apple-system,sans-serif}
-    button,input,select{font:inherit}
-    button{cursor:pointer}
-    ::selection{background:#c8f169;color:#111827}
-    /* Minimal fallback utilities jika CDN Tailwind lambat/gagal */
-    .hidden{display:none!important}
-    .flex{display:flex}
-    .grid{display:grid}
-    .items-center{align-items:center}
-    .justify-between{justify-content:space-between}
-    .justify-center{justify-content:center}
-    .shell{max-width:1120px;margin:auto;padding:0 20px calc(110px + env(safe-area-inset-bottom))}
-    .panel{background:linear-gradient(145deg,rgba(24,34,56,.96),rgba(17,25,43,.96));border:1px solid var(--line);border-radius:24px;box-shadow:0 12px 32px rgba(0,0,0,.18)}
-    .muted{color:var(--muted)}
-    .eyebrow{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:#9aa6bd;font-weight:700}
-    .pill{border:1px solid var(--line);background:#151e32;color:#9da9bf;border-radius:999px;padding:8px 16px;font-size:13px;white-space:nowrap;transition:.2s}
-    .pill:hover{border-color:rgba(255,255,255,.2);color:#eef2f7}
-    .pill.active{background:var(--lime);border-color:var(--lime);color:#111827;font-weight:700}
-    .btn-primary{background:var(--lime);color:#151c27;border-radius:14px;padding:12px 18px;font-weight:700;border:0;transition:transform .18s,filter .18s,background .2s}
-    .btn-primary:hover{filter:brightness(1.05);transform:translateY(-1px)}
-    .btn-primary:active{transform:scale(.98)}
-    .btn-primary:disabled{opacity:.65;cursor:not-allowed;transform:none}
-    .icon-btn{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);border-radius:13px;background:#151e32;color:#e5e9f1;transition:.18s}
-    .icon-btn:hover{border-color:rgba(255,255,255,.2);background:#1b2640}
-    .icon-btn:active{transform:scale(.95)}
-    .input{width:100%;background:#0d1425;border:1px solid rgba(255,255,255,.11);color:#f5f7fb;border-radius:13px;padding:12px 14px;outline:none;transition:border-color .18s,box-shadow .18s}
-    .input:focus{border-color:var(--lime);box-shadow:0 0 0 3px rgba(200,241,105,.12)}
-    .input:disabled{opacity:.55;cursor:not-allowed}
-    .label{display:block;color:#9da9bf;font-size:12px;font-weight:600;margin:0 0 7px}
-    .goal-card{transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .2s,box-shadow .2s;animation:rise .42s both;cursor:pointer}
-    .goal-card:hover{transform:translateY(-4px);border-color:rgba(200,241,105,.38);box-shadow:0 18px 40px rgba(0,0,0,.28)}
-    @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-    @keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
-    .shake{animation:shake .34s ease-in-out}
-    .modal-wrap{position:fixed;inset:0;z-index:40;background:rgba(4,8,17,.78);backdrop-filter:blur(8px);display:flex;align-items:flex-end;justify-content:center;padding:14px;opacity:0;transition:opacity .16s}
-    .modal-wrap.open{opacity:1}
-    .modal{width:min(100%,560px);max-height:min(90dvh,860px);overflow:auto;border-radius:26px 26px 20px 20px;background:#121a2d;border:1px solid var(--line);padding:24px;transform:translateY(24px) scale(.98);transition:transform .3s cubic-bezier(.2,.85,.25,1)}
-    .modal-wrap.open .modal{transform:translateY(0) scale(1)}
-    .modal-wrap.closing{opacity:0}
-    .modal-wrap.closing .modal{transform:translateY(16px) scale(.985)}
-    .pin-dot{width:13px;height:13px;border:1.5px solid #536078;border-radius:50%;transition:.18s}
-    .pin-dot.on{background:var(--lime);border-color:var(--lime);box-shadow:0 0 14px #c8f16977;transform:scale(1.1)}
-    .pin-dot.err{background:var(--rose);border-color:var(--rose);box-shadow:0 0 12px #fb718566}
-    .pin-key{height:58px;border-radius:17px;background:#172137;border:1px solid var(--line);color:#f5f7fb;font-size:20px;font-weight:700;transition:.14s}
-    .pin-key:hover{background:#1f2c47;border-color:rgba(255,255,255,.15)}
-    .pin-key:active{transform:scale(.93)}
-    .progress{height:7px;border-radius:9px;background:#273149;overflow:hidden}
-    .progress>i{display:block;height:100%;border-radius:inherit;background:var(--lime);transition:width .5s cubic-bezier(.2,.8,.2,1)}
-    .allocation{height:10px;background:#283249;border-radius:9px;overflow:hidden;display:flex;gap:2px}
-    .allocation>i{height:100%;transition:width .5s cubic-bezier(.2,.8,.2,1);border-radius:3px}
-    .toast{position:fixed;z-index:70;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#eef5e5;color:#182018;border-radius:12px;padding:12px 17px;font-size:13px;font-weight:700;transition:.22s;box-shadow:0 12px 30px #0006;max-width:calc(100vw - 32px);text-align:center}
-    .toast.show{opacity:1;transform:translate(-50%,0)}
-    .spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-    .hero-number{font-variant-numeric:tabular-nums;letter-spacing:-.05em}
-    .quick-chip{border-radius:999px;background:#202b40;border:1px solid var(--line);padding:6px 12px;color:#c5cfdf;font-size:12px;transition:.15s}
-    .quick-chip:hover{color:var(--lime);border-color:#c8f16977;background:#25334d}
-    .privacy-blur{filter:blur(7px);user-select:none;transition:filter .2s}
-    .no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}
-    @media(min-width:640px){.shell{padding-left:32px;padding-right:32px}.modal-wrap{align-items:center}.modal{border-radius:26px}.hero{padding:32px!important}}
-    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
-  </style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Harta — Multi-Asset Goal Tracker</title>
+<meta name="description" content="Lacak goal finansial lintas aset: tabungan, valas, obligasi, dan saham — dengan kurs real-time." />
+
+<!-- PWA / Add to Home Screen -->
+<meta name="theme-color" content="#0A0D0C" />
+<meta name="color-scheme" content="dark" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Harta" />
+<meta name="application-name" content="Harta" />
+<meta name="format-detection" content="telephone=no" />
+<link id="appleIcon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D0C'/%3E%3Cpath d='M18 46V18h7v11h14V18h7v28h-7V35H25v11z' fill='%23D4F45C'/%3E%3C/svg%3E" />
+<link id="favicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D0C'/%3E%3Cpath d='M18 46V18h7v11h14V18h7v28h-7V35H25v11z' fill='%23D4F45C'/%3E%3C/svg%3E" />
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<!-- Tailwind CSS (CDN) -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          display: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
+          sans: ['Geist', 'system-ui', 'sans-serif'],
+          mono: ['"Geist Mono"', 'ui-monospace', 'monospace'],
+        },
+      },
+    },
+  };
+</script>
+
+<style>
+  :root {
+    --bg: #0A0D0C;
+    --surface: #111614;
+    --surface-2: #171E1B;
+    --surface-3: #1F2724;
+    --line: rgba(236, 241, 238, .08);
+    --line-2: rgba(236, 241, 238, .14);
+    --text: #ECF1EE;
+    --muted: #8B968F;
+    --faint: #5B6660;
+    --accent: #D4F45C;
+    --accent-ink: #141B05;
+    --pos: #5EE6A8;
+    --neg: #FF7D7D;
+    --c-tabungan: #5EE6A8;
+    --c-valas: #7CC4FF;
+    --c-bond: #F5C26B;
+    --c-stock: #C3A6FF;
+    /* Fallbacks — diganti oleh pegas berbasis fisika (linear()) via JS */
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --spring-dur: 560ms;
+    --spring-soft: cubic-bezier(.22, 1, .36, 1);
+    --spring-soft-dur: 700ms;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html { background: var(--bg); }
+  body {
+    min-height: 100dvh;
+    background:
+      radial-gradient(120% 60% at 100% -10%, rgba(212, 244, 92, .09), transparent 55%),
+      radial-gradient(90% 50% at -20% 30%, rgba(124, 196, 255, .06), transparent 60%),
+      radial-gradient(80% 50% at 120% 90%, rgba(195, 166, 255, .06), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: Geist, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: none;
+  }
+  body.no-scroll { overflow: hidden; }
+  body::after { /* grain */
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: .05; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  #app { position: relative; z-index: 2; }
+
+  .mono { font-family: "Geist Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .display { font-family: "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -.03em; }
+  .muted { color: var(--muted); }
+  .faint { color: var(--faint); }
+  .eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); font-weight: 500; }
+
+  /* ── Ticker ───────────────────────────────────────── */
+  .ticker {
+    padding-top: var(--safe-top);
+    background: rgba(10, 13, 12, .78);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    border-bottom: 1px solid var(--line);
+  }
+  .ticker-viewport { overflow: hidden; flex: 1; mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 28px), transparent); }
+  .ticker-track { display: flex; width: max-content; animation: marquee 32s linear infinite; }
+  .ticker:hover .ticker-track { animation-play-state: paused; }
+  .tick { display: inline-flex; align-items: baseline; gap: 6px; padding: 9px 16px; font-size: 12px; white-space: nowrap; }
+  .tick b { font-weight: 600; color: var(--text); letter-spacing: .04em; }
+  .tick .pair { color: var(--faint); font-size: 10px; }
+  .tick .delta { font-size: 10.5px; color: var(--faint); }
+  .tick .delta.up { color: var(--pos); }
+  .tick .delta.down { color: var(--neg); }
+  .tick-sep { color: var(--faint); padding: 9px 0; font-size: 12px; }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+  .fx-badge { display: inline-flex; align-items: center; gap: 6px; margin-left: 14px; padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: 600; letter-spacing: .1em; border: 1px solid var(--line-2); color: var(--muted); white-space: nowrap; }
+  .fx-badge i { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+  .fx-badge.live { color: var(--pos); border-color: rgba(94, 230, 168, .3); }
+  .fx-badge.live i { background: var(--pos); box-shadow: 0 0 0 0 rgba(94, 230, 168, .6); animation: pulse 1.8s ease-out infinite; }
+  .fx-badge.cache { color: var(--c-bond); border-color: rgba(245, 194, 107, .3); }
+  .fx-badge.cache i { background: var(--c-bond); }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 7px rgba(94, 230, 168, 0); } 100% { box-shadow: 0 0 0 0 rgba(94, 230, 168, 0); } }
+
+  /* ── Buttons ──────────────────────────────────────── */
+  .icon-btn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); color: var(--text); transition: transform .25s var(--spring), background-color .2s; }
+  .icon-btn:active { transform: scale(.9); }
+  .icon-btn svg { width: 18px; height: 18px; }
+  .mode-badge { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; font-size: 11.5px; font-weight: 500; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); transition: transform .25s var(--spring); }
+  .mode-badge:active { transform: scale(.94); }
+  .mode-badge svg { width: 13px; height: 13px; }
+  .mode-badge.cloud { color: var(--pos); }
+  .mode-badge.demo { color: var(--c-bond); }
+
+  /* ── Hero ─────────────────────────────────────────── */
+  .hero {
+    position: relative; overflow: hidden; border-radius: 28px; padding: 22px 20px 20px;
+    background:
+      radial-gradient(130% 90% at 100% 0%, rgba(212, 244, 92, .16), transparent 55%),
+      linear-gradient(160deg, #18201C 0%, #111614 70%);
+    border: 1px solid var(--line-2);
+    box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .05);
+  }
+  .hero::before { content: ""; position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%; border: 1px dashed rgba(212, 244, 92, .18); }
+  .hero::after { content: ""; position: absolute; right: -20px; top: -20px; width: 120px; height: 120px; border-radius: 50%; border: 1px solid rgba(212, 244, 92, .12); }
+  .total { font-size: clamp(30px, 9vw, 40px); line-height: 1.1; font-weight: 500; display: flex; align-items: baseline; gap: 6px; }
+  .total .cur { font-size: .5em; color: var(--muted); font-weight: 500; }
+  .roll { display: inline-flex; align-items: flex-start; height: 1.1em; overflow: hidden; }
+  .roll-col { display: inline-block; height: 1.1em; overflow: hidden; }
+  .roll-strip { display: flex; flex-direction: column; transition: transform var(--spring-soft-dur) var(--spring-soft); will-change: transform; }
+  .roll-strip > span, .roll-sep { display: block; height: 1.1em; line-height: 1.1em; }
+  .track { position: relative; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .06); overflow: hidden; }
+  .track > .fill { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); border-radius: inherit; background: var(--accent); transition: transform var(--spring-soft-dur) var(--spring-soft); }
+  .alloc { display: flex; gap: 3px; height: 12px; }
+  .alloc > span { height: 100%; border-radius: 4px; min-width: 0; transition: flex-grow var(--spring-soft-dur) var(--spring-soft), opacity .3s; }
+  .alloc.empty > span { background: rgba(255, 255, 255, .06) !important; }
+  .legend-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; background: rgba(255, 255, 255, .03); border: 1px solid var(--line); }
+  .dot { width: 8px; height: 8px; border-radius: 3px; flex: none; }
+
+  /* ── Pills ────────────────────────────────────────── */
+  .pills { position: relative; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 4px; margin: 0 -4px; }
+  .pills::-webkit-scrollbar { display: none; }
+  .pill { position: relative; z-index: 1; flex: none; display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 15px; border-radius: 999px; font-size: 13.5px; font-weight: 500; color: var(--muted); border: 1px solid var(--line); background: rgba(255, 255, 255, .02); transition: color .25s, transform .25s var(--spring); white-space: nowrap; }
+  .pill:active { transform: scale(.94); }
+  .pill .count { font-size: 11px; color: var(--faint); font-family: "Geist Mono", monospace; transition: color .25s; }
+  .pill[aria-pressed="true"] { color: var(--accent-ink); border-color: transparent; }
+  .pill[aria-pressed="true"] .count { color: rgba(20, 27, 5, .6); }
+  .pill .pdot { width: 7px; height: 7px; border-radius: 50%; }
+  .pill-indicator { position: absolute; z-index: 0; top: 4px; left: 0; height: 38px; border-radius: 999px; background: var(--accent); transition: transform var(--spring-dur) var(--spring), width var(--spring-dur) var(--spring); }
+
+  /* ── Goal cards ───────────────────────────────────── */
+  .goal-card {
+    --c: var(--accent);
+    position: relative; display: block; width: 100%; text-align: left; padding: 16px; border-radius: 22px;
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    border: 1px solid var(--line);
+    transition: transform .35s var(--spring), border-color .2s;
+  }
+  .goal-card:active { transform: scale(.975); }
+  .goal-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .goal-card.is-source { opacity: 0; }
+  .list-animate .goal-card, .goal-card.flash { animation: cardIn var(--spring-soft-dur) var(--spring-soft) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(22px) scale(.96); } }
+  .list-animate .goal-card .track > .fill, .goal-card.flash .track > .fill { animation: grow 1s var(--spring-soft) backwards; animation-delay: calc(var(--i, 0) * 40ms + 140ms); }
+  @keyframes grow { from { transform: scaleX(0); } }
+  .goal-card .track { height: 6px; }
+  .goal-card .track > .fill { background: var(--c); }
+  .icon-tile { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 14px; color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); border: 1px solid color-mix(in srgb, var(--c) 22%, transparent); }
+  .icon-tile svg { width: 21px; height: 21px; }
+  .icon-tile.lg { width: 56px; height: 56px; border-radius: 18px; }
+  .icon-tile.lg svg { width: 26px; height: 26px; }
+  .tag { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; color: var(--muted); }
+  .tag .dot { width: 6px; height: 6px; border-radius: 50%; }
+  .pl { display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; font-family: "Geist Mono", monospace; }
+  .pl svg { width: 12px; height: 12px; }
+  .pl.pos { color: var(--pos); background: rgba(94, 230, 168, .1); }
+  .pl.neg { color: var(--neg); background: rgba(255, 125, 125, .1); }
+  .pl.flat { color: var(--muted); background: rgba(255, 255, 255, .06); }
+  .done-badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--accent-ink); background: var(--accent); }
+  .done-badge svg { width: 12px; height: 12px; }
+
+  .skeleton { border-radius: 22px; height: 132px; background: linear-gradient(100deg, var(--surface) 30%, var(--surface-2) 50%, var(--surface) 70%); background-size: 300% 100%; animation: shimmer 1.4s linear infinite; border: 1px solid var(--line); }
+  @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+
+  /* ── FAB ──────────────────────────────────────────── */
+  .fab { position: fixed; z-index: 20; right: max(20px, calc(50vw - 240px + 20px)); bottom: calc(22px + var(--safe-bottom)); width: 62px; height: 62px; border-radius: 22px; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); box-shadow: 0 18px 40px -12px rgba(212, 244, 92, .5), 0 4px 12px rgba(0, 0, 0, .4); transition: transform .4s var(--spring), border-radius .4s var(--spring); }
+  .fab:active { transform: scale(.88) rotate(90deg); border-radius: 31px; }
+  .fab svg { width: 26px; height: 26px; }
+  .fab-in { animation: fabIn var(--spring-dur) var(--spring) backwards .3s; }
+  @keyframes fabIn { from { transform: scale(0) rotate(-90deg); } }
+
+  /* ── Sheets ───────────────────────────────────────── */
+  .sheet { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet[hidden] { display: none; }
+  .sheet-backdrop { position: absolute; inset: 0; background: rgba(3, 5, 4, .66); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .sheet-panel { position: relative; width: 100%; max-width: 480px; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); border: 1px solid var(--line-2); border-bottom: 0; border-radius: 30px 30px 0 0; padding-bottom: calc(22px + var(--safe-bottom)); transform-origin: top left; box-shadow: 0 -30px 80px -20px rgba(0, 0, 0, .7); scrollbar-width: none; }
+  .sheet-panel::-webkit-scrollbar { display: none; }
+  @media (min-width: 640px) { .sheet { align-items: center; padding: 24px; } .sheet-panel { border-radius: 30px; border-bottom: 1px solid var(--line-2); max-height: 88dvh; } }
+  .sheet-grab { position: sticky; top: 0; z-index: 3; height: 26px; display: grid; place-items: center; touch-action: none; cursor: grab; background: linear-gradient(var(--surface) 60%, transparent); }
+  .sheet-grab span { width: 40px; height: 5px; border-radius: 999px; background: var(--line-2); }
+
+  /* ── Forms ────────────────────────────────────────── */
+  .field { margin-top: 18px; }
+  .field-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
+  .input, .money { width: 100%; height: 54px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); color: var(--text); transition: border-color .2s, box-shadow .2s; }
+  .input { padding: 0 16px; font-size: 16px; }
+  .input:focus, .money:focus-within { outline: none; border-color: rgba(212, 244, 92, .5); box-shadow: 0 0 0 4px rgba(212, 244, 92, .08); }
+  .input[type="date"] { color-scheme: dark; }
+  .money { display: flex; align-items: center; gap: 8px; padding: 0 16px; }
+  .money-prefix { font-family: "Geist Mono", monospace; color: var(--muted); font-size: 15px; min-width: 22px; }
+  .money input { flex: 1; min-width: 0; height: 100%; background: transparent; border: 0; outline: none; color: var(--text); font-family: "Geist Mono", monospace; font-variant-numeric: tabular-nums; font-size: 19px; letter-spacing: -.02em; }
+  .money input::placeholder { color: var(--faint); }
+  .field.invalid .input, .field.invalid .money { border-color: rgba(255, 125, 125, .6); }
+  .err { font-size: 12px; color: var(--neg); margin-top: 6px; min-height: 0; }
+  .err:empty { display: none; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 7px; font-family: "Geist Mono", monospace; }
+  .hint:empty { display: none; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-top: 8px; padding-bottom: 2px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; height: 32px; padding: 0 12px; border-radius: 10px; font-size: 12.5px; font-family: "Geist Mono", monospace; color: var(--text); background: var(--surface-3); border: 1px solid var(--line); transition: transform .25s var(--spring), background-color .15s; }
+  .chip:active { transform: scale(.9); background: rgba(212, 244, 92, .18); }
+  .chip.ghost { color: var(--muted); background: transparent; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); }
+  .seg button { height: 40px; border-radius: 12px; font-size: 13px; font-weight: 500; color: var(--muted); transition: background-color .2s, color .2s, transform .25s var(--spring); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .seg button:active { transform: scale(.95); }
+  .seg button[aria-pressed="true"] { background: var(--surface-3); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .seg button svg { width: 15px; height: 15px; }
+  .icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
+  .icon-opt { height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); transition: transform .25s var(--spring), color .2s, border-color .2s, background-color .2s; }
+  .icon-opt svg { width: 19px; height: 19px; }
+  .icon-opt:active { transform: scale(.88); }
+  .icon-opt[aria-pressed="true"] { color: var(--accent); border-color: rgba(212, 244, 92, .55); background: rgba(212, 244, 92, .08); }
+
+  /* ── Morphing button ──────────────────────────────── */
+  .morph { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 56px; margin-inline: auto; border-radius: 18px; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 15.5px; overflow: hidden; transition: width .55s var(--spring), border-radius .55s var(--spring), background-color .3s, transform .2s var(--spring); }
+  .morph:active:not(:disabled) { transform: scale(.97); }
+  .morph .m-label { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; transition: opacity .18s, transform .35s var(--spring); }
+  .morph .m-label svg { width: 18px; height: 18px; }
+  .morph .m-spin, .morph .m-ok { position: absolute; opacity: 0; transform: scale(.4); transition: opacity .2s, transform .45s var(--spring); }
+  .morph .m-spin { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid rgba(20, 27, 5, .22); border-top-color: var(--accent-ink); animation: spin .7s linear infinite; }
+  .morph .m-ok svg { width: 24px; height: 24px; stroke-width: 3; }
+  .morph.is-loading, .morph.is-success { width: 56px; border-radius: 28px; }
+  .morph.is-loading .m-label, .morph.is-success .m-label { opacity: 0; transform: scale(.7); }
+  .morph.is-loading .m-spin { opacity: 1; transform: scale(1); }
+  .morph.is-success { background: var(--pos); }
+  .morph.is-success .m-ok { opacity: 1; transform: scale(1); }
+  @keyframes spin { to { rotate: 360deg; } }
+
+  .btn-secondary { height: 50px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 500; background: var(--surface-2); border: 1px solid var(--line); color: var(--text); transition: transform .25s var(--spring), background-color .2s, color .2s, border-color .2s; }
+  .btn-secondary:active { transform: scale(.96); }
+  .btn-secondary svg { width: 17px; height: 17px; }
+  .btn-danger { color: var(--neg); }
+  .btn-danger.armed, .btn-secondary.armed { background: var(--neg); color: #2A0606; border-color: transparent; animation: nudge .35s var(--spring); }
+  @keyframes nudge { 30% { transform: scale(1.04); } }
+
+  .stat { padding: 14px; border-radius: 18px; background: var(--surface-2); border: 1px solid var(--line); }
+  .stat .k { font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .stat .k svg { width: 13px; height: 13px; }
+  .stat .v { margin-top: 6px; font-size: 15.5px; font-weight: 500; }
+  .stat .s { margin-top: 2px; font-size: 11.5px; color: var(--muted); }
+  .update-card { margin-top: 16px; padding: 16px; border-radius: 22px; background: linear-gradient(180deg, rgba(212, 244, 92, .06), transparent 70%), var(--surface-2); border: 1px solid var(--line-2); }
+  .update-card .money { background: var(--surface); }
+  .update-card .chip { background: var(--surface); }
+  .update-card .seg { background: var(--surface); }
+
+  /* ── PIN lock ─────────────────────────────────────── */
+  .lock { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: calc(24px + var(--safe-top)) 24px calc(24px + var(--safe-bottom)); background:
+      radial-gradient(80% 50% at 50% 0%, rgba(212, 244, 92, .12), transparent 70%),
+      radial-gradient(60% 40% at 50% 110%, rgba(124, 196, 255, .08), transparent 70%),
+      var(--bg); }
+  .lock[hidden] { display: none; }
+  .lock-inner { width: 100%; max-width: 320px; display: flex; flex-direction: column; align-items: center; }
+  .brand-mark { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); }
+  .brand-mark svg { width: 18px; height: 18px; }
+  .brand-mark.big { width: 60px; height: 60px; border-radius: 20px; box-shadow: 0 20px 50px -14px rgba(212, 244, 92, .5); }
+  .brand-mark.big svg { width: 30px; height: 30px; }
+  .pin-dots { display: flex; gap: 18px; margin: 30px 0 36px; }
+  .pin-dots span { width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid var(--line-2); transition: background-color .2s, border-color .2s, transform .4s var(--spring); }
+  .pin-dots span.on { background: var(--accent); border-color: var(--accent); transform: scale(1.2); }
+  .pin-dots.ok span { background: var(--pos); border-color: var(--pos); }
+  .pin-dots.err span { border-color: var(--neg); }
+  .shake { animation: shake .42s cubic-bezier(.36, .07, .19, .97); }
+  @keyframes shake { 15%, 85% { transform: translateX(-3px); } 30%, 70% { transform: translateX(7px); } 45%, 55% { transform: translateX(-9px); } 50% { transform: translateX(9px); } }
+  .keypad { display: grid; grid-template-columns: repeat(3, 76px); gap: 14px 22px; }
+  .key { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; font-family: "Geist Mono", monospace; font-size: 27px; font-weight: 400; color: var(--text); background: rgba(255, 255, 255, .045); border: 1px solid var(--line); transition: transform .3s var(--spring), background-color .15s; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .key:active, .key.press { transform: scale(.88); background: rgba(212, 244, 92, .16); }
+  .key.fn { background: transparent; border-color: transparent; font-size: 13px; font-family: Geist, sans-serif; color: var(--muted); }
+  .key.fn svg { width: 24px; height: 24px; }
+  .lock-out { animation: lockOut .32s cubic-bezier(.4, 0, 1, 1) forwards; }
+  @keyframes lockOut { to { opacity: 0; transform: scale(1.06); filter: blur(4px); } }
+  .lock-in { animation: lockIn .3s ease-out both; }
+  @keyframes lockIn { from { opacity: 0; } }
+
+  /* ── Toast ────────────────────────────────────────── */
+  #toastHost { position: fixed; z-index: 90; left: 0; right: 0; bottom: calc(100px + var(--safe-bottom)); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; padding: 0 16px; }
+  .toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; max-width: 420px; padding: 11px 16px 11px 12px; border-radius: 16px; font-size: 13.5px; background: #EEF3EF; color: #0D1210; box-shadow: 0 16px 40px -10px rgba(0, 0, 0, .6); animation: toastIn var(--spring-dur) var(--spring) both; }
+  .toast svg { width: 18px; height: 18px; flex: none; color: #129A5E; }
+  .toast.err svg { color: #D83A3A; }
+  .toast.out { animation: toastOut .16s ease-in forwards; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(20px) scale(.9); } }
+  @keyframes toastOut { to { opacity: 0; transform: translateY(8px) scale(.96); } }
+
+  .reveal { animation: reveal .6s var(--spring-soft) backwards; animation-delay: var(--d, 0ms); }
+  @keyframes reveal { from { opacity: 0; transform: translateY(12px); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: .01ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important; }
+    .ticker-track { animation: none !important; }
+    .ticker-viewport { overflow-x: auto; scrollbar-width: none; }
+    .morph .m-spin { animation: none !important; border-top-color: var(--accent-ink); border-right-color: var(--accent-ink); }
+  }
+</style>
 </head>
 <body>
-  <div id="lockScreen" class="fixed inset-0 z-[60] hidden items-center justify-center p-6" style="background:radial-gradient(ellipse at 50% 20%,#1d2b42 0,#0b1020 58%)">
-    <div class="w-full max-w-[340px] text-center">
-      <div class="mx-auto mb-7 grid h-14 w-14 place-items-center rounded-2xl bg-[#c8f169] text-[#111827] shadow-[0_12px_30px_#c8f16930]"><i data-lucide="orbit" class="h-7 w-7"></i></div>
-      <p class="eyebrow mb-2">ARAH · FINANCIAL GOALS</p>
-      <h1 id="lockTitle" class="display text-2xl font-extrabold">Masukkan PIN</h1>
-      <p id="lockHint" class="muted mt-2 text-sm">PIN 4 digit untuk membuka dashboard</p>
-      <div id="pinDots" class="my-7 flex justify-center gap-4"><i class="pin-dot"></i><i class="pin-dot"></i><i class="pin-dot"></i><i class="pin-dot"></i></div>
-      <div id="pinPad" class="mx-auto grid max-w-[270px] grid-cols-3 gap-3"></div>
-      <button id="lockReset" class="mt-7 text-sm font-semibold text-[#9da9bf] underline underline-offset-4 hover:text-white" onclick="resetPinFromLock()">Reset PIN dan data lokal</button>
-      <p id="pinError" class="mt-4 min-h-5 text-sm text-rose-300"></p>
+
+<div id="app" class="mx-auto max-w-[480px] min-h-dvh pb-36">
+
+  <!-- Ticker kurs -->
+  <div class="ticker sticky top-0 z-30" aria-label="Kurs valas terhadap Rupiah">
+    <div class="flex items-center">
+      <span id="fxBadge" class="fx-badge" title="Status kurs"><i></i><span>MEMUAT</span></span>
+      <div class="ticker-viewport"><div id="tickerTrack" class="ticker-track"></div></div>
     </div>
   </div>
 
-  <main id="app" class="hidden">
-    <header class="shell flex items-center justify-between pt-6 pb-5">
-      <div class="flex items-center gap-3">
-        <div class="grid h-10 w-10 place-items-center rounded-[14px] bg-[#c8f169] text-[#111827]"><i data-lucide="orbit" class="h-5 w-5"></i></div>
-        <div>
-          <div class="display text-[17px] font-extrabold tracking-tight">arah<span class="text-[#c8f169]">.</span></div>
-          <div class="eyebrow !text-[9px]">FINANCIAL GOALS</div>
-        </div>
+  <!-- Header -->
+  <header class="flex items-center justify-between px-5 pt-5 pb-4">
+    <div class="flex items-center gap-3">
+      <div class="brand-mark" aria-hidden="true"><i data-lucide="gem"></i></div>
+      <div>
+        <p id="greeting" class="text-[12px] muted leading-none">Selamat datang</p>
+        <h1 class="display text-[22px] font-bold leading-tight">Harta</h1>
       </div>
-      <div class="flex items-center gap-2">
-        <span id="modeBadge" class="hidden rounded-full border border-white/10 px-2.5 py-1 text-[10px] font-bold text-[#9da9bf] sm:inline-flex">DEMO</span>
-        <button id="privacyBtn" class="icon-btn" title="Sembunyikan/tampilkan nominal" onclick="togglePrivacy()" aria-label="Sembunyikan atau tampilkan nominal">
-          <i data-lucide="eye" class="h-[18px] w-[18px]"></i>
-        </button>
-        <button class="icon-btn" title="Kunci aplikasi" onclick="lockApp()" aria-label="Kunci aplikasi">
-          <i data-lucide="lock-keyhole" class="h-[18px] w-[18px]"></i>
-        </button>
-      </div>
-    </header>
-
-    <div class="shell">
-      <div class="mb-5 flex items-center gap-2.5 overflow-x-auto no-scrollbar rounded-2xl border border-white/[.07] bg-[#11192a] px-4 py-3 text-xs whitespace-nowrap">
-        <button class="flex items-center gap-1.5 text-[#c8f169] hover:opacity-80" onclick="refreshRates(true)" title="Perbarui kurs sekarang">
-          <i id="fxIcon" data-lucide="refresh-cw" class="h-3.5 w-3.5"></i>
-          <span class="eyebrow !text-[9px] !text-[#c8f169]">KURS</span>
-        </button>
-        <span id="fxTicker" class="font-semibold text-[#d8dfeb]">Memuat kurs...</span>
-        <span id="fxUpdated" class="ml-auto text-[10px] text-[#718098]"></span>
-      </div>
-
-      <section class="panel hero relative overflow-hidden p-6 sm:p-8">
-        <div class="pointer-events-none absolute -right-20 -top-32 h-72 w-72 rounded-full bg-[#b8eb60]/[.08] blur-3xl"></div>
-        <div class="relative grid gap-8 lg:grid-cols-[1.45fr_1fr] lg:items-end">
-          <div>
-            <div class="mb-2.5 flex flex-wrap items-center gap-2">
-              <p class="eyebrow">TOTAL ASET TERKUMPUL</p>
-              <span id="overallPnlBadge" class="hidden rounded-full px-2.5 py-0.5 text-[11px] font-bold"></span>
-            </div>
-            <div id="totalBalance" class="hero-number display money text-[36px] font-extrabold leading-tight sm:text-[50px]">Rp 0</div>
-            <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-              <span class="text-[#a5b0c5]">Target <strong id="totalTarget" class="money text-white">Rp 0</strong></span>
-              <span class="text-[#536078]">·</span>
-              <span id="overallPercent" class="font-bold text-[#c8f169]">0% tercapai</span>
-            </div>
-            <div class="progress mt-4 max-w-[520px]"><i id="overallBar" style="width:0%"></i></div>
-            <p id="goalCount" class="mt-3 text-xs text-[#8b96ad]">0 target aktif</p>
-          </div>
-          <div>
-            <div class="mb-3 flex items-center justify-between">
-              <span class="eyebrow">ALOKASI ASET</span>
-              <span class="text-[10px] text-[#718098]">berdasarkan nilai sekarang</span>
-            </div>
-            <div id="allocationBar" class="allocation"><i style="width:100%;background:#354058"></i></div>
-            <div id="allocationLegend" class="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5"></div>
-          </div>
-        </div>
-      </section>
-
-      <section class="mt-8">
-        <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p class="eyebrow mb-1">RENCANA MASA DEPAN</p>
-            <h2 class="display text-xl font-bold">Target finansial</h2>
-          </div>
-          <button id="addGoalTop" class="btn-primary hidden items-center gap-2 sm:inline-flex" onclick="openGoalModal()">
-            <i data-lucide="plus" class="h-4 w-4"></i>Target baru
-          </button>
-        </div>
-
-        <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div id="filters" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
-          <div class="flex items-center gap-2">
-            <div class="relative flex-1 sm:w-48 sm:flex-none">
-              <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#718098]"></i>
-              <input id="searchInput" type="search" class="input !py-2 !pl-9 !pr-3 text-xs" placeholder="Cari target..." aria-label="Cari target">
-            </div>
-            <select id="sortSelect" class="input !w-auto !py-2 !pl-3 !pr-7 text-xs" aria-label="Urutkan target">
-              <option value="newest">Terbaru</option>
-              <option value="value">Nilai terbesar</option>
-              <option value="progress">Progres tertinggi</option>
-              <option value="deadline">Tenggat terdekat</option>
-            </select>
-          </div>
-        </div>
-
-        <div id="goalGrid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
-        <div id="emptyState" class="panel hidden px-6 py-12 text-center">
-          <div class="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-white/[.06] text-[#c8f169]"><i data-lucide="target" class="h-6 w-6"></i></div>
-          <h3 id="emptyTitle" class="display text-lg font-bold">Mulai dari satu tujuan</h3>
-          <p id="emptyDesc" class="muted mt-2 text-sm">Buat target pertamamu dan pantau progresnya di sini.</p>
-          <button id="emptyAction" class="btn-primary mt-5" onclick="openGoalModal()">Buat target</button>
-        </div>
-      </section>
-
-      <footer class="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.07] pt-5 text-xs text-[#718098]">
-        <span id="storageLabel">Data tersimpan di perangkat ini</span>
-        <div class="flex flex-wrap gap-x-4 gap-y-2">
-          <button class="hover:text-white transition" onclick="exportBackup()">Export JSON</button>
-          <button class="hover:text-white transition" onclick="triggerImportBackup()">Import JSON</button>
-          <input id="importFileInput" type="file" accept="application/json,.json" class="hidden" aria-hidden="true">
-          <button class="hover:text-white transition" onclick="changePin()">Ganti PIN</button>
-          <button class="hover:text-white transition" onclick="refreshRates(true)">Perbarui kurs</button>
-        </div>
-      </footer>
     </div>
+    <div class="flex items-center gap-2">
+      <button id="modeBadge" class="mode-badge" type="button" aria-label="Pengaturan & sumber data">
+        <i data-lucide="flask-conical"></i><span>Demo</span>
+      </button>
+      <button id="lockBtn" class="icon-btn" type="button" aria-label="Kunci aplikasi"><i data-lucide="lock"></i></button>
+    </div>
+  </header>
 
-    <button class="fixed bottom-[calc(22px+env(safe-area-inset-bottom))] right-5 z-20 grid h-14 w-14 place-items-center rounded-[20px] bg-[#c8f169] text-[#111827] shadow-[0_12px_35px_#c8f16935] transition hover:scale-105 active:scale-95 sm:hidden" aria-label="Tambah target" onclick="openGoalModal()">
-      <i data-lucide="plus" class="h-6 w-6"></i>
-    </button>
+  <main class="px-5">
+    <!-- Hero -->
+    <section class="hero reveal" style="--d:40ms" aria-labelledby="heroLabel">
+      <div class="relative z-[1]">
+        <div class="flex items-center justify-between">
+          <p id="heroLabel" class="eyebrow">Total Aset Terkumpul</p>
+          <span id="heroPl" class="pl flat" hidden></span>
+        </div>
+        <p class="total mono mt-3"><span class="cur">Rp</span><span id="totalRoll" class="roll" aria-live="polite">0</span></p>
+        <div class="mt-4 flex items-end justify-between gap-3 text-[13px]">
+          <div>
+            <p class="muted text-[11.5px]">Total target</p>
+            <p id="totalTarget" class="mono mt-0.5">Rp 0</p>
+          </div>
+          <div class="text-right">
+            <p class="muted text-[11.5px]">Progres keseluruhan</p>
+            <p id="overallPct" class="mono mt-0.5 text-[var(--accent)]">0%</p>
+          </div>
+        </div>
+        <div class="track mt-3"><div id="overallBar" class="fill"></div></div>
+
+        <div class="mt-6 flex items-center justify-between">
+          <p class="eyebrow">Alokasi Aset</p>
+          <p id="goalCount" class="text-[11.5px] muted">0 goal</p>
+        </div>
+        <div id="allocBar" class="alloc mt-3 empty" role="img" aria-label="Proporsi alokasi aset">
+          <span data-k="tabungan" style="background:var(--c-tabungan);flex:1 1 0"></span>
+          <span data-k="valas" style="background:var(--c-valas);flex:1 1 0"></span>
+          <span data-k="bond" style="background:var(--c-bond);flex:1 1 0"></span>
+          <span data-k="stock" style="background:var(--c-stock);flex:1 1 0"></span>
+        </div>
+        <div id="legend" class="grid grid-cols-2 gap-2 mt-3"></div>
+      </div>
+    </section>
+
+    <!-- Filter pills -->
+    <nav class="mt-6 reveal" style="--d:120ms" aria-label="Filter jenis aset">
+      <div id="pills" class="pills" role="toolbar"></div>
+    </nav>
+
+    <!-- Daftar goal -->
+    <section class="mt-4" aria-label="Daftar goal">
+      <div id="goalList" class="flex flex-col gap-3"></div>
+    </section>
+
+    <p class="text-center text-[11px] faint mt-10 px-6 leading-relaxed">
+      Nilai valas & aset USD dikonversi ke IDR memakai kurs terkini.<br/>Bukan nasihat keuangan.
+    </p>
   </main>
 
-  <div id="modalRoot"></div>
-  <div id="toast" class="toast"></div>
+  <button id="fab" class="fab fab-in" type="button" aria-label="Tambah goal baru"><i data-lucide="plus"></i></button>
+</div>
+
+<div id="toastHost" aria-live="polite"></div>
+
+<!-- ═══════════════ Sheet: Form goal ═══════════════ -->
+<div id="formSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="formTitle">
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-panel">
+    <div class="sheet-grab" aria-hidden="true"><span></span></div>
+    <form id="goalForm" class="px-5" novalidate autocomplete="off">
+      <div class="flex items-center justify-between">
+        <div>
+          <p id="formEyebrow" class="eyebrow">Goal baru</p>
+          <h2 id="formTitle" class="display text-[24px] font-bold mt-1">Mau menabung untuk apa?</h2>
+        </div>
+        <button type="button" class="icon-btn" data-close aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+
+      <div class="field" data-field="nama">
+        <label class="field-label" for="fNama">Nama goal</label>
+        <input id="fNama" class="input" maxlength="80" placeholder="cth. Liburan ke Seoul" />
+        <p class="err"></p>
+      </div>
+
+      <div class="field">
+        <p class="field-label">Ikon</p>
+        <div id="fIcons" class="icon-grid" role="radiogroup" aria-label="Pilih ikon"></div>
+      </div>
+
+      <div class="field">
+        <p class="field-label">Jenis aset</p>
+        <div id="fJenis" class="seg" role="radiogroup" aria-label="Jenis aset"></div>
+      </div>
+
+      <div class="field">
+        <p class="field-label"><span>Mata uang</span><span id="fRateHint" class="mono text-[11px] faint"></span></p>
+        <div id="fCur" class="seg" role="radiogroup" aria-label="Mata uang"></div>
+      </div>
+
+      <div class="field" data-field="target">
+        <label class="field-label" for="fTarget"><span>Target dana</span><span class="faint text-[11px]">selalu dalam IDR</span></label>
+        <div class="money"><span class="money-prefix">Rp</span><input id="fTarget" inputmode="decimal" placeholder="0" data-cur="IDR" /></div>
+        <div class="chips" data-chips-for="fTarget"></div>
+        <p class="hint" data-hint-for="fTarget"></p>
+        <p class="err"></p>
+      </div>
+
+      <div class="field" data-field="modal">
+        <label id="fModalLabel" class="field-label" for="fModal">Saldo awal</label>
+        <div class="money"><span class="money-prefix" data-prefix-for="fModal">Rp</span><input id="fModal" inputmode="decimal" placeholder="0" /></div>
+        <div class="chips" data-chips-for="fModal"></div>
+        <p class="hint" data-hint-for="fModal"></p>
+        <p class="err"></p>
+      </div>
+
+      <div class="field" data-field="nilai" id="fNilaiField" hidden>
+        <label class="field-label" for="fNilai"><span>Nilai pasar saat ini</span><span id="fPlPreview" class="text-[11px]"></span></label>
+        <div class="money"><span class="money-prefix" data-prefix-for="fNilai">Rp</span><input id="fNilai" inputmode="decimal" placeholder="Sama dengan modal" /></div>
+        <div class="chips" data-chips-for="fNilai"></div>
+        <p class="hint" data-hint-for="fNilai"></p>
+        <p class="err"></p>
+      </div>
+
+      <div class="field" data-field="tenggat">
+        <label class="field-label" for="fTenggat"><span>Tenggat waktu</span><span id="fMonthly" class="mono text-[11px] faint"></span></label>
+        <input id="fTenggat" class="input" type="date" />
+        <p class="err"></p>
+      </div>
+
+      <div class="mt-7">
+        <button id="formSave" type="submit" class="morph">
+          <span class="m-label"><i data-lucide="check"></i><span id="formSaveLabel">Simpan Goal</span></span>
+          <span class="m-spin" aria-hidden="true"></span>
+          <span class="m-ok" aria-hidden="true"><i data-lucide="check"></i></span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ═══════════════ Sheet: Detail goal ═══════════════ -->
+<div id="detailSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-label="Detail goal">
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-panel">
+    <div class="sheet-grab" aria-hidden="true"><span></span></div>
+    <div id="detailBody" class="px-5"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ Sheet: Pengaturan ═══════════════ -->
+<div id="settingsSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-panel">
+    <div class="sheet-grab" aria-hidden="true"><span></span></div>
+    <div id="settingsBody" class="px-5"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ PIN lock ═══════════════ -->
+<div id="lock" class="lock" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+  <div class="lock-inner">
+    <div class="brand-mark big"><i data-lucide="gem"></i></div>
+    <h2 id="pinTitle" class="display text-[26px] font-bold mt-6 text-center">Masukkan PIN</h2>
+    <p id="pinSub" class="text-[13.5px] muted mt-2 text-center min-h-[20px]">Buka brankas goal finansialmu</p>
+    <div id="pinDots" class="pin-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <div id="keypad" class="keypad" aria-label="Papan angka PIN"></div>
+    <button id="pinReset" type="button" class="mt-8 text-[13px] muted underline underline-offset-4 decoration-[var(--line-2)]">Lupa PIN? Reset</button>
+  </div>
+</div>
+
+<!-- Supabase JS v2 & Lucide Icons (CDN) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
 
 <script>
-  // Isi URL dan anon/publishable key Supabase Anda. Jangan pernah menaruh service_role key di browser.
-  const SUPABASE_URL = 'https://avambbxrgqqbfkweztfb.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_1Ug7r31MSU_Xqq2FXnjlYQ_Q5oD6f6S';
-  const TABLE = 'goals';
-  const KEYS = {data:'arah-goals-v1',pin:'arah-pin-v1',rates:'arah-rates-v1',privacy:'arah-privacy-v1'};
-  const currencies = ['IDR','USD','SGD','KRW'];
-  const assetTypes = ['Tabungan Biasa','Valas','Bond','Stock'];
-  const assetColors = {'Tabungan Biasa':'#c8f169','Valas':'#61d7c3','Bond':'#9d8bff','Stock':'#ffae68'};
-  const icons = {'Tabungan Biasa':'wallet','Valas':'globe-2','Bond':'landmark','Stock':'chart-no-axes-combined'};
-  const filters = [['Semua','all'],['Tabungan','Tabungan Biasa'],['Valas','Valas'],['Bond','Bond'],['Stock','Stock']];
-  const demo = [
-    {id:101,nama_goal:'Dana Darurat',jenis_aset:'Tabungan Biasa',mata_uang:'IDR',target_dana:30000000,modal_awal:8500000,dana_terkumpul:8500000,tenggat_waktu:'2027-12-31',ikon:'shield-check',created_at:new Date().toISOString()},
-    {id:102,nama_goal:'Liburan Korea',jenis_aset:'Valas',mata_uang:'KRW',target_dana:18000000,modal_awal:650000,dana_terkumpul:650000,tenggat_waktu:'2027-06-15',ikon:'plane',created_at:new Date().toISOString()},
-    {id:103,nama_goal:'Rumah Pertama',jenis_aset:'Bond',mata_uang:'IDR',target_dana:150000000,modal_awal:25000000,dana_terkumpul:26750000,tenggat_waktu:'2030-01-01',ikon:'house',created_at:new Date().toISOString()},
-    {id:104,nama_goal:'Dana Pensiun',jenis_aset:'Stock',mata_uang:'USD',target_dana:80000000,modal_awal:1200,dana_terkumpul:1365,tenggat_waktu:'2035-01-01',ikon:'chart-no-axes-combined',created_at:new Date().toISOString()},
-    {id:105,nama_goal:'Biaya Pendidikan',jenis_aset:'Tabungan Biasa',mata_uang:'IDR',target_dana:50000000,modal_awal:12200000,dana_terkumpul:12200000,tenggat_waktu:'2029-07-01',ikon:'graduation-cap',created_at:new Date().toISOString()}
-  ];
+/* =====================================================================
+   KONFIGURASI — isi dua konstanta ini untuk menyimpan data di Supabase.
+   Biarkan kosong → aplikasi berjalan dalam Mode Demo (localStorage).
+   ===================================================================== */
+const SUPABASE_URL = '';      // contoh: 'https://abcdefgh.supabase.co'
+const SUPABASE_ANON_KEY = ''; // Project Settings → API → anon public key
+const SUPABASE_TABLE = 'goals';
 
-  let db=null, goals=[], rates={USD:16300,IDR:1,SGD:12074,KRW:11.73}, filter='all', searchQuery='', sortBy='newest';
-  let privacyOn=localStorage.getItem(KEYS.privacy)==='1', pinBuffer='', pinMode='verify', firstPin='', pendingGoal=null;
-  let toastTimer, fxBusy=false, balanceValue=0, balanceFrame;
+/* =====================================================================
+   Konstanta domain
+   ===================================================================== */
+const FX_API = 'https://open.er-api.com/v6/latest/USD';
+const FALLBACK_RATES = { IDR: 1, USD: 16250, SGD: 12150, KRW: 11.75 }; // kurs offline ke IDR
+const LS = { goals: 'harta.goals.v1', pin: 'harta.pin.v1', fx: 'harta.fx.v1' };
+const AUTO_LOCK_MS = 60_000;
 
-  const $=s=>document.querySelector(s);
-  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const fmt=(n,c='IDR',compact=false)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:c,maximumFractionDigits:c==='IDR'?0:2,notation:compact?'compact':'standard',compactDisplay:'short'}).format(Number(n)||0);
-  const parseAmount=v=>Number(String(v||'').replace(/[^0-9]/g,''))||0;
-  const toIDR=(amount,currency)=>Number(amount||0)*(rates[currency]||1);
-  const dateLabel=v=>v?new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',year:'numeric'}).format(new Date(v+'T00:00:00')):'Tanpa tenggat';
-  const today=()=>new Date().toISOString().slice(0,10);
+const ASSET = {
+  'Tabungan Biasa': { key: 'tabungan', label: 'Tabungan', color: 'var(--c-tabungan)', icon: 'piggy-bank', currencies: ['IDR'] },
+  'Valas':          { key: 'valas',    label: 'Valas',    color: 'var(--c-valas)',    icon: 'globe',      currencies: ['USD', 'SGD', 'KRW'] },
+  'Bond':           { key: 'bond',     label: 'Bond',     color: 'var(--c-bond)',     icon: 'landmark',   currencies: ['IDR', 'USD'] },
+  'Stock':          { key: 'stock',    label: 'Stock',    color: 'var(--c-stock)',    icon: 'trending-up', currencies: ['IDR', 'USD'] },
+};
+const ASSET_BY_KEY = Object.fromEntries(Object.entries(ASSET).map(([name, a]) => [a.key, name]));
+const CUR = {
+  IDR: { symbol: 'Rp', dec: 0, name: 'Rupiah',     chips: [100e3, 500e3, 1e6, 5e6, 10e6] },
+  USD: { symbol: '$',  dec: 2, name: 'Dolar AS',   chips: [10, 50, 100, 500, 1000] },
+  SGD: { symbol: 'S$', dec: 2, name: 'Dolar SG',   chips: [10, 50, 100, 500, 1000] },
+  KRW: { symbol: '₩',  dec: 0, name: 'Won Korea',  chips: [10e3, 50e3, 100e3, 500e3, 1e6] },
+};
+const TARGET_CHIPS = [10e6, 50e6, 100e6, 500e6, 1e9];
+const ICONS = ['target', 'shield', 'plane', 'graduation-cap', 'house', 'tree-palm', 'laptop', 'heart', 'car', 'baby', 'gem', 'briefcase', 'smartphone', 'piggy-bank', 'landmark', 'bike', 'camera', 'gift', 'globe', 'trending-up'];
 
-  function daysLeftLabel(dateStr){
-    if(!dateStr)return '';
-    const diff=Math.ceil((new Date(dateStr+'T00:00:00')-new Date(today()+'T00:00:00'))/86400000);
-    if(diff<0)return `${Math.abs(diff)} hr lewat`;
-    if(diff===0)return 'Hari ini';
-    if(diff<=60)return `${diff} hr lagi`;
-    return '';
-  }
+/* =====================================================================
+   Utilitas
+   ===================================================================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+function icons() {
+  if (window.lucide?.createIcons) lucide.createIcons({ icons: lucide.icons, attrs: { 'stroke-width': 1.8 } });
+}
 
-  function icon(name,cls='h-5 w-5'){return `<i data-lucide="${esc(name||'target')}" class="${cls}"></i>`}
-  function repaintIcons(){try{if(window.lucide&&typeof window.lucide.createIcons==='function')window.lucide.createIcons()}catch(e){console.warn('Lucide:',e)}}
-  function toast(msg){const el=$('#toast');if(!el)return;el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2400)}
+const nf = {};
+function fmtNum(n, maxDec = 0, minDec) {
+  const min = minDec ?? (maxDec && Math.abs(n % 1) > 1e-9 ? maxDec : 0);
+  const key = `${min}-${maxDec}`;
+  nf[key] ||= new Intl.NumberFormat('id-ID', { minimumFractionDigits: min, maximumFractionDigits: maxDec });
+  return nf[key].format(n || 0);
+}
+const fmtMoney = (n, cur = 'IDR') => `${CUR[cur].symbol}${cur === 'IDR' ? ' ' : ''}${fmtNum(n, CUR[cur].dec)}`;
+const fmtIDR = (n) => fmtMoney(Math.round(n), 'IDR');
+function fmtCompact(n) {
+  const a = Math.abs(n);
+  if (a >= 1e12) return fmtNum(n / 1e12, 1) + ' T';
+  if (a >= 1e9) return fmtNum(n / 1e9, a >= 1e10 ? 0 : 1) + ' M';
+  if (a >= 1e6) return fmtNum(n / 1e6, a >= 1e8 ? 0 : 1) + ' jt';
+  if (a >= 1e3) return fmtNum(n / 1e3, 0) + ' rb';
+  return fmtNum(n, 0);
+}
+function chipLabel(n, cur) {
+  if (cur === 'IDR' || cur === 'KRW') return (cur === 'KRW' ? '₩' : '') + fmtCompact(n).replace(' ', '');
+  return CUR[cur].symbol + fmtNum(n);
+}
+const fmtPct = (p, d = 1) => `${p > 0 ? '+' : p < 0 ? '−' : ''}${fmtNum(Math.abs(p), d, d)}%`;
+const fmtDate = (d) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(d + 'T00:00:00'));
 
-  // Hash PIN menggunakan SHA-256 + salt sederhana agar tidak tersimpan sebagai plaintext di localStorage.
-  // Mendukung fallback otomatis jika dijalankan di konteks non-HTTPS/file:// tanpa crypto.subtle.
-  function generateSalt(){
-    try{
-      if(window.crypto&&crypto.getRandomValues){
-        const arr=new Uint8Array(8);crypto.getRandomValues(arr);
-        return Array.from(arr,b=>b.toString(16).padStart(2,'0')).join('');
-      }
-    }catch{}
-    return Math.random().toString(16).slice(2,10)+Date.now().toString(16).slice(-4);
-  }
-  async function hashPin(pin,salt){
-    const text=`${salt}:${pin}`;
-    try{
-      if(window.crypto&&crypto.subtle&&window.TextEncoder){
-        const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
-        return Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,'0')).join('');
-      }
-    }catch{}
-    // Fallback deterministik ringan jika crypto.subtle tidak tersedia (misal file:// di beberapa browser)
-    let h=2166136261;
-    for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619)}
-    return 'fb:'+(h>>>0).toString(16);
-  }
-  async function savePinRecord(pin){
-    const salt=generateSalt();
-    const hash=await hashPin(pin,salt);
-    localStorage.setItem(KEYS.pin,JSON.stringify({v:2,salt,hash}));
-  }
-  async function verifyPinRecord(entered){
-    const raw=localStorage.getItem(KEYS.pin);
-    if(!raw)return false;
-    try{
-      const parsed=JSON.parse(raw);
-      if(parsed&&parsed.v===2&&parsed.salt&&parsed.hash){
-        const h=await hashPin(entered,parsed.salt);
-        return h===parsed.hash;
-      }
-    }catch{}
-    // Migrasi otomatis jika PIN lama masih berformat plaintext 4 digit
-    if(raw===entered){
-      await savePinRecord(entered);
-      return true;
-    }
-    return false;
-  }
+function daysLeft(dateStr) {
+  if (!dateStr) return null;
+  const t = new Date(dateStr + 'T00:00:00'); const now = new Date(); now.setHours(0, 0, 0, 0);
+  return Math.round((t - now) / 864e5);
+}
+function deadlineLabel(dateStr) {
+  const d = daysLeft(dateStr);
+  if (d === null) return 'Tanpa tenggat';
+  if (d < 0) return 'Lewat tenggat';
+  if (d === 0) return 'Hari ini';
+  if (d < 60) return `${d} hari lagi`;
+  const m = Math.round(d / 30.44);
+  if (m < 24) return `${m} bln lagi`;
+  return `${fmtNum(d / 365.25, 1)} thn lagi`;
+}
 
-  function applyPrivacy(){
-    document.querySelectorAll('.money').forEach(el=>el.classList.toggle('privacy-blur',privacyOn));
-    const btn=$('#privacyBtn');
-    if(btn){btn.innerHTML=icon(privacyOn?'eye-off':'eye','h-[18px] w-[18px]');repaintIcons()}
+/* ── Pegas berbasis fisika → CSS linear() ─────────── */
+function makeSpring({ stiffness = 200, damping = 22, mass = 1 } = {}) {
+  const dt = 1 / 240; let x = 0, v = 0, t = 0; const xs = [0];
+  while (t < 2.5) {
+    const a = (-stiffness * (x - 1) - damping * v) / mass;
+    v += a * dt; x += v * dt; t += dt; xs.push(x);
+    if (Math.abs(x - 1) < 0.001 && Math.abs(v) < 0.02) break;
   }
-  function togglePrivacy(){privacyOn=!privacyOn;localStorage.setItem(KEYS.privacy,privacyOn?'1':'0');applyPrivacy();toast(privacyOn?'Nominal disembunyikan':'Nominal ditampilkan')}
+  const n = 40, pts = [];
+  for (let i = 0; i <= n; i++) pts.push(+xs[Math.round((i / n) * (xs.length - 1))].toFixed(4));
+  pts[n] = 1;
+  return { easing: `linear(${pts.join(', ')})`, duration: Math.round(t * 1000) };
+}
+const HAS_LINEAR = !!window.CSS?.supports?.('transition-timing-function', 'linear(0, 1)');
+const SPRING = HAS_LINEAR ? makeSpring({ stiffness: 280, damping: 22 }) : { easing: 'cubic-bezier(.34,1.56,.64,1)', duration: 560 };
+const SPRING_SOFT = HAS_LINEAR ? makeSpring({ stiffness: 170, damping: 23 }) : { easing: 'cubic-bezier(.22,1,.36,1)', duration: 720 };
+(() => {
+  const s = document.documentElement.style;
+  s.setProperty('--spring', SPRING.easing); s.setProperty('--spring-dur', SPRING.duration + 'ms');
+  s.setProperty('--spring-soft', SPRING_SOFT.easing); s.setProperty('--spring-soft-dur', SPRING_SOFT.duration + 'ms');
+})();
 
-  function updatePinDots(isError=false){
-    document.querySelectorAll('#pinDots .pin-dot').forEach((d,i)=>{
-      d.classList.toggle('on',!isError && i<pinBuffer.length);
-      d.classList.toggle('err',isError);
-    });
-  }
-  function initPinScreen(mode='verify'){
-    pinMode=mode;pinBuffer='';$('#pinError').textContent='';
-    $('#lockScreen').classList.remove('hidden');$('#lockScreen').classList.add('flex');
-    $('#app').classList.add('hidden');
-    const setup=mode==='create'||mode==='confirm';
-    $('#lockTitle').textContent=setup?(mode==='create'?'Buat PIN baru':'Ulangi PIN'):'Masukkan PIN';
-    $('#lockHint').textContent=mode==='create'?'Pilih PIN 4 digit untuk mengamankan aplikasi':mode==='confirm'?'Masukkan PIN yang sama sekali lagi':'PIN 4 digit untuk membuka dashboard';
-    $('#lockReset').classList.toggle('hidden',mode!=='verify');
-    $('#pinPad').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','×'].map(v=>`<button class="pin-key" data-key="${v}">${v}</button>`).join('');
-    $('#pinPad').querySelectorAll('button').forEach(b=>b.onclick=()=>pinKey(b.dataset.key));
-    updatePinDots();repaintIcons();
-  }
-  function pinKey(key){
-    if(key==='⌫'){pinBuffer=pinBuffer.slice(0,-1);updatePinDots();return}
-    if(key==='×'){pinBuffer='';updatePinDots();return}
-    if(!/^\d$/.test(key)||pinBuffer.length>=4)return;
-    pinBuffer+=key;updatePinDots();
-    if(pinBuffer.length===4)setTimeout(()=>checkPin(),110);
-  }
-  async function checkPin(){
-    const entered=pinBuffer;pinBuffer='';
-    if(pinMode==='create'){firstPin=entered;initPinScreen('confirm');return}
-    if(pinMode==='confirm'){
-      if(entered!==firstPin){
-        updatePinDots(true);$('#pinDots').classList.add('shake');
-        $('#pinError').textContent='PIN tidak sama. Coba buat ulang.';firstPin='';
-        setTimeout(()=>{$('#pinDots').classList.remove('shake');initPinScreen('create')},750);
-        return;
-      }
-      await savePinRecord(entered);firstPin='';showApp();return;
-    }
-    const ok=await verifyPinRecord(entered);
-    if(ok){showApp()}
-    else{
-      updatePinDots(true);$('#pinDots').classList.add('shake');
-      $('#pinError').textContent='PIN salah. Coba lagi.';
-      setTimeout(()=>{$('#pinDots').classList.remove('shake');updatePinDots(false);$('#pinError').textContent=''},900);
-    }
-  }
-  function resetPinFromLock(){
-    if(!confirm('Hapus PIN dan semua data lokal pada perangkat ini? Data Supabase tidak ikut terhapus.'))return;
-    localStorage.removeItem(KEYS.pin);
-    if(!db)localStorage.removeItem(KEYS.data);
-    initPinScreen('create');
-  }
-  function changePin(){if(!confirm('Buat PIN baru? Anda akan diminta memasukkan PIN baru dua kali.'))return;firstPin='';initPinScreen('create')}
-  function lockApp(){closeModal();initPinScreen('verify')}
-  function showApp(){$('#lockScreen').classList.add('hidden');$('#lockScreen').classList.remove('flex');$('#app').classList.remove('hidden');render();refreshRates(false)}
+/* =====================================================================
+   Kurs valas
+   ===================================================================== */
+const fx = { rates: { ...FALLBACK_RATES }, prev: null, time: null, status: 'offline' };
+const rate = (cur) => fx.rates[cur] ?? FALLBACK_RATES[cur] ?? 1;
+const toIDR = (amount, cur) => (Number(amount) || 0) * rate(cur);
 
-  document.addEventListener('keydown',e=>{
-    if(!$('#lockScreen').classList.contains('hidden')){
-      if(/^\d$/.test(e.key))pinKey(e.key);
-      else if(e.key==='Backspace')pinKey('⌫');
-      else if(e.key==='Escape')pinKey('×');
-      return;
-    }
-    if(e.key==='Escape' && $('#modalRoot .modal-wrap'))closeModal();
+async function loadFx() {
+  let cached = null;
+  try { cached = JSON.parse(localStorage.getItem(LS.fx) || 'null'); } catch {}
+  if (cached?.rates) { Object.assign(fx, { rates: cached.rates, prev: cached.prev, time: cached.time, status: 'cache' }); renderTicker(); }
+  try {
+    const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 8000);
+    const res = await fetch(FX_API, { signal: ctrl.signal, cache: 'no-store' });
+    clearTimeout(to);
+    const j = await res.json();
+    if (j.result !== 'success' || !j.rates?.IDR) throw new Error('FX tidak valid');
+    const idr = j.rates.IDR;
+    const rates = { IDR: 1, USD: idr, SGD: idr / j.rates.SGD, KRW: idr / j.rates.KRW };
+    const time = (j.time_last_update_unix || Date.now() / 1000) * 1000;
+    const prev = cached?.rates && cached.time !== time ? cached.rates : cached?.prev || null;
+    Object.assign(fx, { rates, prev, time, status: 'live' });
+    localStorage.setItem(LS.fx, JSON.stringify({ rates, prev, time }));
+  } catch {
+    if (!cached?.rates) Object.assign(fx, { rates: { ...FALLBACK_RATES }, status: 'offline' });
+  }
+  renderTicker();
+  if (state.unlocked) render();
+  if (!$('#settingsSheet').hidden) renderSettings();
+}
+
+function fmtRate(cur, r) { return 'Rp' + fmtNum(r, cur === 'KRW' ? 2 : 0, cur === 'KRW' ? 2 : 0); }
+function renderTicker() {
+  const badge = $('#fxBadge');
+  badge.className = 'fx-badge ' + (fx.status === 'live' ? 'live' : fx.status === 'cache' ? 'cache' : '');
+  badge.querySelector('span').textContent = fx.status === 'live' ? 'LIVE' : fx.status === 'cache' ? 'CACHE' : 'OFFLINE';
+  const parts = ['USD', 'SGD', 'KRW'].map((c) => {
+    const r = rate(c), p = fx.prev?.[c];
+    const d = p ? ((r - p) / p) * 100 : 0;
+    const cls = d > 0.005 ? 'up' : d < -0.005 ? 'down' : '';
+    const dTxt = cls ? `${d > 0 ? '▲' : '▼'} ${fmtNum(Math.abs(d), 2, 2)}%` : '—';
+    return `<span class="tick"><b>${c}</b><span class="pair">/IDR</span><span class="mono">${fmtRate(c, r)}</span><span class="delta ${cls}">${dTxt}</span></span>`;
   });
+  const sgdUsd = rate('SGD') / rate('USD');
+  parts.push(`<span class="tick"><b>SGD</b><span class="pair">/USD</span><span class="mono">${fmtNum(sgdUsd, 4, 4)}</span></span>`);
+  const when = fx.time ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(fx.time) : 'kurs offline';
+  parts.push(`<span class="tick"><span class="pair">${fx.status === 'offline' ? 'Kurs cadangan offline' : 'Diperbarui ' + when}</span></span>`);
+  const group = parts.join('<span class="tick-sep">·</span>') + '<span class="tick-sep">·</span>';
+  $('#tickerTrack').innerHTML = `<div class="flex">${group}</div><div class="flex" aria-hidden="true">${group}</div>`;
+}
 
-  async function init(){
-    if(SUPABASE_URL&&SUPABASE_ANON_KEY&&window.supabase&&typeof window.supabase.createClient==='function'){
-      db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-      $('#modeBadge').textContent='SUPABASE';$('#modeBadge').classList.remove('hidden');
-      $('#storageLabel').textContent='Sinkronisasi melalui Supabase';
-      try{
-        const {data,error}=await db.from(TABLE).select('*').order('created_at',{ascending:false});
-        if(error)throw error;
-        goals=data||[];
-      }catch(err){console.error('Supabase load:',err);toast('Gagal memuat Supabase: '+err.message);goals=[]}
-    }else{
-      try{
-        const raw=localStorage.getItem(KEYS.data);
-        goals=raw?JSON.parse(raw):demo;
-        if(!raw)localStorage.setItem(KEYS.data,JSON.stringify(goals));
-      }catch(err){console.error('Local storage:',err);goals=demo}
-      $('#modeBadge').textContent='DEMO · LOKAL';$('#modeBadge').classList.remove('hidden');
-    }
-    $('#searchInput').addEventListener('input',e=>{searchQuery=e.target.value.trim().toLowerCase();renderGoals();applyPrivacy();repaintIcons()});
-    $('#sortSelect').addEventListener('change',e=>{sortBy=e.target.value;renderGoals();applyPrivacy();repaintIcons()});
-    $('#importFileInput').addEventListener('change',handleImportFile);
-    const savedPin=localStorage.getItem(KEYS.pin);
-    initPinScreen(savedPin?'verify':'create');
-  }
+/* =====================================================================
+   Penyimpanan: Supabase atau Demo (localStorage)
+   ===================================================================== */
+const USE_SUPABASE = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase?.createClient);
+const sb = USE_SUPABASE ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+const FIELDS = ['nama_goal', 'jenis_aset', 'mata_uang', 'target_dana', 'modal_awal', 'dana_terkumpul', 'tenggat_waktu', 'ikon'];
+const pick = (o) => Object.fromEntries(FIELDS.filter((k) => k in o).map((k) => [k, o[k]]));
 
-  async function persist(){if(db)return;try{localStorage.setItem(KEYS.data,JSON.stringify(goals))}catch(err){console.error('Save local data:',err);throw new Error('Penyimpanan lokal gagal: '+err.message)}}
-  async function saveGoal(goal){
-    if(db){
-      const {data,error}=await db.from(TABLE).upsert(goal).select().single();
-      if(error)throw error;
-      const idx=goals.findIndex(g=>g.id===data.id);
-      if(idx>=0)goals[idx]=data;else goals.unshift(data);
-    }else{
-      if(!goal.id)goal.id=Date.now();
-      const idx=goals.findIndex(g=>String(g.id)===String(goal.id));
-      if(idx>=0)goals[idx]=goal;else goals.unshift(goal);
-      await persist();
-    }
-  }
-  async function removeGoal(id){
-    if(db){const {error}=await db.from(TABLE).delete().eq('id',id);if(error)throw error}
-    goals=goals.filter(g=>String(g.id)!==String(id));
-    await persist();
-  }
+function normalize(r) {
+  const jenis = ASSET[r.jenis_aset] ? r.jenis_aset : 'Tabungan Biasa';
+  const cur = ASSET[jenis].currencies.includes(r.mata_uang) ? r.mata_uang : ASSET[jenis].currencies[0];
+  return {
+    id: r.id, nama_goal: String(r.nama_goal || 'Tanpa nama'), jenis_aset: jenis, mata_uang: cur,
+    target_dana: Number(r.target_dana) || 0, modal_awal: Number(r.modal_awal) || 0, dana_terkumpul: Number(r.dana_terkumpul) || 0,
+    tenggat_waktu: r.tenggat_waktu ? String(r.tenggat_waktu).slice(0, 10) : null,
+    ikon: ICONS.includes(r.ikon) ? r.ikon : ASSET[jenis].icon, created_at: r.created_at,
+  };
+}
 
-  // Export & Import JSON untuk backup mandiri web statis
-  function exportBackup(){
-    const payload={app:'arah-financial-goals',version:1,exported_at:new Date().toISOString(),goals};
-    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement('a');
-    a.href=url;a.download=`arah-backup-${today()}.json`;
-    document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
-    toast(`Backup ${goals.length} target diunduh`);
-  }
-  function triggerImportBackup(){
-    const inp=$('#importFileInput');if(!inp)return;
-    inp.value='';inp.click();
-  }
-  async function handleImportFile(e){
-    const file=e.target.files?.[0];if(!file)return;
-    try{
-      const text=await file.text();
-      const parsed=JSON.parse(text);
-      const list=Array.isArray(parsed)?parsed:(Array.isArray(parsed?.goals)?parsed.goals:null);
-      if(!list)throw new Error('Format JSON tidak valid');
-      const cleaned=list.filter(item=>item&&typeof item==='object'&&item.nama_goal).map(item=>({
-        ...(item.id?{id:item.id}:{}),
-        nama_goal:String(item.nama_goal).trim().slice(0,80),
-        jenis_aset:assetTypes.includes(item.jenis_aset)?item.jenis_aset:'Tabungan Biasa',
-        mata_uang:currencies.includes(item.mata_uang)?item.mata_uang:'IDR',
-        target_dana:Math.max(0,Number(item.target_dana)||0),
-        modal_awal:Math.max(0,Number(item.modal_awal)||0),
-        dana_terkumpul:Math.max(0,Number(item.dana_terkumpul)||0),
-        tenggat_waktu:item.tenggat_waktu||null,
-        ikon:item.ikon||icons[item.jenis_aset]||'target',
-        created_at:item.created_at||new Date().toISOString()
-      }));
-      if(!cleaned.length)throw new Error('Tidak ada target valid di file JSON');
-      if(!confirm(`Impor ${cleaned.length} target dari "${file.name}"? Data yang memiliki ID sama akan diperbarui.`))return;
-      if(db){
-        const {data,error}=await db.from(TABLE).upsert(cleaned).select();
-        if(error)throw error;
-        (data||[]).forEach(row=>{
-          const idx=goals.findIndex(g=>g.id===row.id);
-          if(idx>=0)goals[idx]=row;else goals.unshift(row);
-        });
-      }else{
-        cleaned.forEach(item=>{
-          if(!item.id)item.id=Date.now()+Math.floor(Math.random()*10000);
-          const idx=goals.findIndex(g=>String(g.id)===String(item.id));
-          if(idx>=0)goals[idx]=item;else goals.unshift(item);
-        });
-        await persist();
-      }
-      render();toast(`${cleaned.length} target berhasil diimpor`);
-    }catch(err){console.error('Import JSON:',err);toast('Gagal impor: '+err.message)}
-  }
+function seedGoals() {
+  const m = (n) => { const x = new Date(); x.setMonth(x.getMonth() + n); return x.toISOString().slice(0, 10); };
+  const rows = [
+    { nama_goal: 'Dana Darurat 6 Bulan', jenis_aset: 'Tabungan Biasa', mata_uang: 'IDR', target_dana: 60e6, modal_awal: 38.5e6, dana_terkumpul: 38.5e6, tenggat_waktu: m(8), ikon: 'shield' },
+    { nama_goal: 'Liburan Musim Gugur di Seoul', jenis_aset: 'Valas', mata_uang: 'KRW', target_dana: 25e6, modal_awal: 1450000, dana_terkumpul: 1450000, tenggat_waktu: m(10), ikon: 'plane' },
+    { nama_goal: 'Pensiun Dini', jenis_aset: 'Stock', mata_uang: 'USD', target_dana: 1.5e9, modal_awal: 8200, dana_terkumpul: 9350, tenggat_waktu: m(120), ikon: 'tree-palm' },
+    { nama_goal: 'DP Rumah', jenis_aset: 'Bond', mata_uang: 'IDR', target_dana: 300e6, modal_awal: 120e6, dana_terkumpul: 126.4e6, tenggat_waktu: m(36), ikon: 'house' },
+    { nama_goal: 'S2 di Singapura', jenis_aset: 'Valas', mata_uang: 'SGD', target_dana: 450e6, modal_awal: 9800, dana_terkumpul: 9800, tenggat_waktu: m(30), ikon: 'graduation-cap' },
+    { nama_goal: 'Upgrade Laptop Kerja', jenis_aset: 'Stock', mata_uang: 'IDR', target_dana: 30e6, modal_awal: 15e6, dana_terkumpul: 13.8e6, tenggat_waktu: m(5), ikon: 'laptop' },
+    { nama_goal: 'Dana Pernikahan', jenis_aset: 'Valas', mata_uang: 'USD', target_dana: 150e6, modal_awal: 3200, dana_terkumpul: 3200, tenggat_waktu: m(18), ikon: 'heart' },
+  ];
+  const now = Date.now();
+  return rows.map((r, i) => ({ id: rows.length - i, created_at: new Date(now - i * 3 * 864e5).toISOString(), ...r }));
+}
 
-  function render(){renderSummary();renderFilters();renderGoals();applyPrivacy();repaintIcons()}
-  function animateBalance(target){
-    cancelAnimationFrame(balanceFrame);
-    const from=balanceValue,start=performance.now(),duration=480;
-    const frame=now=>{
-      const t=window.matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.min((now-start)/duration,1);
-      const eased=1-Math.pow(1-t,3);
-      balanceValue=from+(target-from)*eased;
-      $('#totalBalance').textContent=fmt(balanceValue);
-      if(t<1)balanceFrame=requestAnimationFrame(frame);else balanceValue=target;
-    };
-    balanceFrame=requestAnimationFrame(frame);
+const DemoStore = {
+  read() {
+    try { const d = JSON.parse(localStorage.getItem(LS.goals) || 'null'); if (Array.isArray(d)) return d; } catch {}
+    const s = seedGoals(); this.write(s); return s;
+  },
+  write(d) { localStorage.setItem(LS.goals, JSON.stringify(d)); },
+  async list() { await wait(350); return this.read().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))); },
+  async create(g) {
+    const d = this.read(); const id = d.reduce((m, r) => Math.max(m, Number(r.id) || 0), 0) + 1;
+    const row = { ...pick(g), id, created_at: new Date().toISOString() }; d.push(row); this.write(d); return row;
+  },
+  async update(id, patch) {
+    const d = this.read(); const i = d.findIndex((r) => r.id === id);
+    if (i < 0) throw new Error('Goal tidak ditemukan'); d[i] = { ...d[i], ...pick(patch) }; this.write(d); return d[i];
+  },
+  async remove(id) { this.write(this.read().filter((r) => r.id !== id)); },
+  reset() { localStorage.removeItem(LS.goals); },
+};
+
+const SupaStore = {
+  async list() {
+    const { data, error } = await sb.from(SUPABASE_TABLE).select('*').order('created_at', { ascending: false });
+    if (error) throw error; return data;
+  },
+  async create(g) {
+    const { data, error } = await sb.from(SUPABASE_TABLE).insert(pick(g)).select().single();
+    if (error) throw error; return data;
+  },
+  async update(id, patch) {
+    const { data, error } = await sb.from(SUPABASE_TABLE).update(pick(patch)).eq('id', id).select().single();
+    if (error) throw error; return data;
+  },
+  async remove(id) {
+    const { error } = await sb.from(SUPABASE_TABLE).delete().eq('id', id);
+    if (error) throw error;
+  },
+};
+const Store = USE_SUPABASE ? SupaStore : DemoStore;
+
+/* =====================================================================
+   State & perhitungan
+   ===================================================================== */
+const state = { goals: [], filter: 'all', loading: true, error: null, unlocked: false, flashId: null, detailId: null, detailMode: 'setor', editingId: null };
+const isInvest = (g) => g.jenis_aset === 'Bond' || g.jenis_aset === 'Stock';
+const valueIDR = (g) => toIDR(g.dana_terkumpul, g.mata_uang);
+const progress = (g) => (g.target_dana > 0 ? valueIDR(g) / g.target_dana : 0);
+const plPct = (g) => (isInvest(g) && g.modal_awal > 0 ? ((g.dana_terkumpul - g.modal_awal) / g.modal_awal) * 100 : null);
+function plBadge(p) {
+  if (p === null || !isFinite(p)) return '';
+  const cls = p > 0.05 ? 'pos' : p < -0.05 ? 'neg' : 'flat';
+  const ic = cls === 'pos' ? 'arrow-up-right' : cls === 'neg' ? 'arrow-down-right' : 'minus';
+  return `<span class="pl ${cls}"><i data-lucide="${ic}"></i>${fmtPct(p)}</span>`;
+}
+function totals() {
+  const t = { aset: 0, target: 0, modalInv: 0, nilaiInv: 0, by: { tabungan: 0, valas: 0, bond: 0, stock: 0 } };
+  for (const g of state.goals) {
+    const v = valueIDR(g); t.aset += v; t.target += g.target_dana; t.by[ASSET[g.jenis_aset].key] += v;
+    if (isInvest(g)) { t.modalInv += toIDR(g.modal_awal, g.mata_uang); t.nilaiInv += v; }
   }
-  function renderSummary(){
-    let total=0,target=0,invCost=0,invVal=0;
-    const byType=Object.fromEntries(assetTypes.map(a=>[a,0]));
-    goals.forEach(g=>{
-      const val=toIDR(g.dana_terkumpul,g.mata_uang);
-      total+=val;target+=Number(g.target_dana)||0;
-      byType[g.jenis_aset]=(byType[g.jenis_aset]||0)+val;
-      if(['Bond','Stock'].includes(g.jenis_aset)){
-        invVal+=val;invCost+=toIDR(g.modal_awal,g.mata_uang);
-      }
-    });
-    const pct=target?Math.min(total/target*100,100):0;
-    animateBalance(total);
-    $('#totalTarget').textContent=fmt(target);
-    $('#overallPercent').textContent=`${Math.round(pct)}% tercapai`;
-    $('#overallBar').style.width=pct+'%';
-    $('#goalCount').textContent=`${goals.length} target${goals.length===1?'':' aktif'}`;
+  return t;
+}
 
-    const pnlBadge=$('#overallPnlBadge');
-    if(invCost>0){
-      const pnlPct=(invVal-invCost)/invCost*100;
-      pnlBadge.className=`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${pnlPct>=0?'bg-[#53dfb2]/12 text-[#53dfb2]':'bg-rose-400/12 text-rose-300'}`;
-      pnlBadge.textContent=`P/L Investasi ${pnlPct>=0?'+':''}${pnlPct.toFixed(1)}%`;
-    }else{pnlBadge.classList.add('hidden')}
-
-    const colors=assetTypes.map(a=>assetColors[a]);
-    $('#allocationBar').innerHTML=total
-      ?assetTypes.map((a,i)=>byType[a]?`<i style="width:${byType[a]/total*100}%;background:${colors[i]}"></i>`:'').join('')
-      :'<i style="width:100%;background:#354058"></i>';
-    $('#allocationLegend').innerHTML=assetTypes.map((a,i)=>`<div class="flex items-center gap-2 text-xs"><i class="h-2.5 w-2.5 rounded-full shrink-0" style="background:${colors[i]}"></i><span class="text-[#9da9bf] truncate">${a==='Tabungan Biasa'?'Tabungan':a}</span><strong class="ml-auto text-[#e6ebf4]">${total?Math.round(byType[a]/total*100):0}%</strong></div>`).join('');
+/* =====================================================================
+   Rolling numbers
+   ===================================================================== */
+function rollTo(el, text) {
+  const shape = text.replace(/\d/g, '#');
+  if (el.dataset.shape !== shape) {
+    el.dataset.shape = shape;
+    el.innerHTML = [...text].map((ch) => /\d/.test(ch)
+      ? `<span class="roll-col" aria-hidden="true"><span class="roll-strip">${'0123456789'.split('').map((d) => `<span>${d}</span>`).join('')}</span></span>`
+      : `<span class="roll-sep" aria-hidden="true">${esc(ch)}</span>`).join('');
+    void el.offsetHeight; // mulai dari 0 agar angka bergulir
   }
-  function renderFilters(){
-    $('#filters').innerHTML=filters.map(([label,value])=>{
-      const count=value==='all'?goals.length:goals.filter(g=>g.jenis_aset===value).length;
-      return `<button class="pill ${filter===value?'active':''}" data-filter="${value}">${label} <span class="opacity-65 ml-1 text-[11px]">${count}</span></button>`;
-    }).join('');
-    $('#filters').querySelectorAll('button').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;renderFilters();renderGoals();applyPrivacy();repaintIcons()});
+  const digits = text.replace(/\D/g, '');
+  $$('.roll-strip', el).forEach((s, i) => {
+    s.style.transitionDelay = `${i * 32}ms`;
+    s.style.transform = `translateY(${-Number(digits[i]) * 10}%)`;
+  });
+  el.setAttribute('aria-label', text);
+}
+
+/* =====================================================================
+   Render: hero, pills, daftar
+   ===================================================================== */
+function render({ animate = false } = {}) { renderHero(); renderPills(); renderList(animate); }
+
+function renderHero() {
+  const t = totals();
+  rollTo($('#totalRoll'), fmtNum(Math.round(t.aset)));
+  $('#totalTarget').textContent = fmtIDR(t.target);
+  const p = t.target > 0 ? t.aset / t.target : 0;
+  $('#overallPct').textContent = fmtNum(p * 100, 1, 1) + '%';
+  $('#overallBar').style.transform = `scaleX(${clamp(p, 0, 1)})`;
+  $('#goalCount').textContent = `${state.goals.length} goal · ${state.goals.filter((g) => progress(g) >= 1).length} tercapai`;
+
+  const bar = $('#allocBar'); bar.classList.toggle('empty', t.aset <= 0);
+  $$('span', bar).forEach((s) => { const v = t.by[s.dataset.k]; s.style.flexGrow = t.aset > 0 ? String(v / t.aset) : '1'; s.style.display = t.aset > 0 && v <= 0 ? 'none' : ''; });
+  $('#legend').innerHTML = Object.values(ASSET).map((a) => {
+    const v = t.by[a.key], pc = t.aset > 0 ? (v / t.aset) * 100 : 0;
+    return `<div class="legend-item"><span class="dot" style="background:${a.color}"></span><span class="text-[12.5px] flex-1">${a.label}</span><span class="mono text-[12px]">${fmtNum(pc, 1, 1)}%</span></div>`;
+  }).join('');
+
+  const pl = $('#heroPl');
+  if (t.modalInv > 0) {
+    const pct = ((t.nilaiInv - t.modalInv) / t.modalInv) * 100;
+    pl.hidden = false;
+    pl.className = 'pl ' + (pct > 0.05 ? 'pos' : pct < -0.05 ? 'neg' : 'flat');
+    pl.title = 'Profit/Loss gabungan Bond & Stock';
+    pl.innerHTML = `<span class="text-[10px] opacity-70 mr-1 font-sans font-medium">P/L Investasi</span>${fmtPct(pct)}`;
+  } else pl.hidden = true;
+}
+
+function renderPills() {
+  const counts = { all: state.goals.length };
+  for (const a of Object.values(ASSET)) counts[a.key] = state.goals.filter((g) => ASSET[g.jenis_aset].key === a.key).length;
+  const items = [{ key: 'all', label: 'Semua' }, ...Object.values(ASSET).map((a) => ({ key: a.key, label: a.label, color: a.color }))];
+  const host = $('#pills');
+  if (!host.children.length) {
+    host.innerHTML = `<span class="pill-indicator" aria-hidden="true"></span>` + items.map((it) =>
+      `<button type="button" class="pill" data-filter="${it.key}" aria-pressed="false">${it.color ? `<span class="pdot" style="background:${it.color}"></span>` : ''}${it.label}<span class="count"></span></button>`).join('');
   }
-  function profit(g){return Number(g.modal_awal)>0?(Number(g.dana_terkumpul)-Number(g.modal_awal))/Number(g.modal_awal)*100:0}
-  function resetViewFilters(){filter='all';searchQuery='';$('#searchInput').value='';renderFilters();renderGoals();applyPrivacy();repaintIcons()}
+  $$('.pill', host).forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.filter === state.filter));
+    b.querySelector('.count').textContent = counts[b.dataset.filter] ?? 0;
+  });
+  movePillIndicator();
+}
+function movePillIndicator() {
+  const host = $('#pills'), active = $(`.pill[aria-pressed="true"]`, host), ind = $('.pill-indicator', host);
+  if (!active || !ind) return;
+  ind.style.width = active.offsetWidth + 'px';
+  ind.style.transform = `translateX(${active.offsetLeft}px)`;
+}
 
-  function renderGoals(){
-    let list=goals.filter(g=>{
-      const matchFilter=filter==='all'||g.jenis_aset===filter;
-      const matchSearch=!searchQuery||g.nama_goal.toLowerCase().includes(searchQuery)||g.jenis_aset.toLowerCase().includes(searchQuery)||g.mata_uang.toLowerCase().includes(searchQuery);
-      return matchFilter&&matchSearch;
-    });
-    list=[...list].sort((a,b)=>{
-      if(sortBy==='value')return toIDR(b.dana_terkumpul,b.mata_uang)-toIDR(a.dana_terkumpul,a.mata_uang);
-      if(sortBy==='progress'){
-        const pa=Number(a.target_dana)?toIDR(a.dana_terkumpul,a.mata_uang)/Number(a.target_dana):0;
-        const pb=Number(b.target_dana)?toIDR(b.dana_terkumpul,b.mata_uang)/Number(b.target_dana):0;
-        return pb-pa;
-      }
-      if(sortBy==='deadline'){
-        if(!a.tenggat_waktu&&!b.tenggat_waktu)return 0;
-        if(!a.tenggat_waktu)return 1;if(!b.tenggat_waktu)return -1;
-        return a.tenggat_waktu.localeCompare(b.tenggat_waktu);
-      }
-      return new Date(b.created_at||0)-new Date(a.created_at||0);
-    });
-
-    $('#goalGrid').innerHTML=list.map((g,i)=>{
-      const current=toIDR(g.dana_terkumpul,g.mata_uang);
-      const pct=Number(g.target_dana)?Math.min(current/Number(g.target_dana)*100,100):0;
-      const invested=['Bond','Stock'].includes(g.jenis_aset);
-      const gain=profit(g);
-      const dLeft=daysLeftLabel(g.tenggat_waktu);
-      return `<article class="panel goal-card p-5" style="animation-delay:${Math.min(i,8)*35}ms" data-id="${esc(g.id)}">
-        <div class="flex items-start justify-between">
-          <div class="grid h-11 w-11 place-items-center rounded-[15px]" style="background:${assetColors[g.jenis_aset]}20;color:${assetColors[g.jenis_aset]}">${icon(g.ikon||icons[g.jenis_aset])}</div>
-          <div class="flex items-center gap-1.5">
-            ${dLeft?`<span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${dLeft.includes('lewat')?'bg-rose-400/12 text-rose-300':'bg-amber-300/12 text-amber-200'}">${dLeft}</span>`:''}
-            <span class="rounded-full px-2.5 py-1 text-[10px] font-bold" style="background:${assetColors[g.jenis_aset]}18;color:${assetColors[g.jenis_aset]}">${esc(g.jenis_aset==='Tabungan Biasa'?'TABUNGAN':g.jenis_aset.toUpperCase())}</span>
-          </div>
+function cardHTML(g, i, flash) {
+  const a = ASSET[g.jenis_aset], p = progress(g), pl = plPct(g), done = p >= 1;
+  const native = fmtMoney(g.dana_terkumpul, g.mata_uang);
+  const sub = g.mata_uang === 'IDR'
+    ? `dari ${fmtIDR(g.target_dana)}`
+    : `≈ ${fmtIDR(valueIDR(g))} <span class="faint">/ Rp ${fmtCompact(g.target_dana)}</span>`;
+  return `
+  <button type="button" class="goal-card${flash ? ' flash' : ''}" data-id="${esc(g.id)}" style="--i:${flash ? 0 : i};--c:${a.color}" aria-label="${esc(g.nama_goal)}, ${fmtNum(p * 100, 0)} persen">
+    <div class="flex items-start gap-3">
+      <div class="icon-tile"><i data-lucide="${g.ikon}"></i></div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-[15.5px] font-semibold truncate">${esc(g.nama_goal)}</h3>
+          <span class="mono text-[13px] ${done ? 'text-[var(--accent)]' : 'muted'}">${fmtNum(Math.min(p, 9.99) * 100, 0)}%</span>
         </div>
-        <div class="mt-4 flex items-start justify-between gap-2">
-          <div class="min-w-0">
-            <h3 class="display truncate text-[17px] font-bold">${esc(g.nama_goal)}</h3>
-            <p class="muted mt-1 text-xs">${esc(g.mata_uang)} · ${dateLabel(g.tenggat_waktu)}</p>
-          </div>
-          ${invested?`<span class="shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${gain>=0?'bg-[#53dfb2]/12 text-[#53dfb2]':'bg-rose-400/12 text-rose-300'}">${gain>=0?'+':''}${gain.toFixed(1)}%</span>`:''}
-        </div>
-        <div class="mt-5">
-          <p class="display money text-[21px] font-extrabold">${fmt(g.dana_terkumpul,g.mata_uang)}</p>
-          ${g.mata_uang!=='IDR'?`<p class="money mt-1 text-xs text-[#8b96ad]">≈ ${fmt(current)} IDR</p>`:''}
-          <div class="progress mt-4"><i style="width:${pct}%;background:${pct>=100?'#53dfb2':assetColors[g.jenis_aset]}"></i></div>
-          <div class="mt-2 flex justify-between text-[11px] text-[#8b96ad]"><span>${pct.toFixed(0)}% tercapai</span><span class="money">Target ${fmt(g.target_dana,'IDR',true)}</span></div>
-        </div>
-        <div class="mt-4 flex items-center justify-between border-t border-white/[.07] pt-3">
-          <span class="money text-[11px] text-[#718098]">${invested?'Modal':'Progres'} ${invested?fmt(g.modal_awal,g.mata_uang):fmt(current)}</span>
-          <button class="flex items-center gap-1 text-xs font-bold text-[#c8f169]" data-detail="${esc(g.id)}">Detail ${icon('arrow-up-right','h-3.5 w-3.5')}</button>
-        </div>
-      </article>`;
-    }).join('');
-
-    const isFiltered=goals.length>0 && list.length===0;
-    $('#emptyState').classList.toggle('hidden',list.length>0);
-    $('#goalGrid').classList.toggle('hidden',list.length===0);
-    if(isFiltered){
-      $('#emptyTitle').textContent='Target tidak ditemukan';
-      $('#emptyDesc').textContent='Coba ubah kata kunci pencarian atau filter kategori.';
-      $('#emptyAction').textContent='Reset filter';
-      $('#emptyAction').onclick=resetViewFilters;
-    }else{
-      $('#emptyTitle').textContent='Mulai dari satu tujuan';
-      $('#emptyDesc').textContent='Buat target pertamamu dan pantau progresnya di sini.';
-      $('#emptyAction').textContent='Buat target';
-      $('#emptyAction').onclick=()=>openGoalModal();
-    }
-    $('#goalGrid').querySelectorAll('[data-id]').forEach(card=>card.onclick=e=>{if(e.target.closest('button'))return;openDetail(card.dataset.id)});
-    $('#goalGrid').querySelectorAll('[data-detail]').forEach(b=>b.onclick=e=>{e.stopPropagation();openDetail(b.dataset.detail)});
-  }
-
-  async function refreshRates(manual){
-    if(fxBusy)return;fxBusy=true;
-    const fxIcon=$('#fxIcon');if(fxIcon)fxIcon.classList.add('spin');
-    try{
-      const r=await fetch('https://open.er-api.com/v6/latest/USD',{cache:'no-store'});
-      if(!r.ok)throw new Error(`HTTP ${r.status}`);
-      const j=await r.json();
-      if(j.result!=='success'||!j.rates?.IDR||!j.rates?.SGD||!j.rates?.KRW)throw new Error('Respons kurs tidak valid');
-      rates={USD:j.rates.IDR,IDR:1,SGD:j.rates.IDR/j.rates.SGD,KRW:j.rates.IDR/j.rates.KRW};
-      localStorage.setItem(KEYS.rates,JSON.stringify({rates,at:Date.now()}));
-      $('#fxUpdated').textContent='Baru saja';
-      if(manual)toast('Kurs berhasil diperbarui');
-      renderSummary();renderGoals();applyPrivacy();repaintIcons();
-    }catch(err){
-      console.warn('FX API fallback:',err);
-      try{
-        const saved=JSON.parse(localStorage.getItem(KEYS.rates)||'null');
-        if(saved?.rates){rates=saved.rates;$('#fxUpdated').textContent='Kurs tersimpan'}
-        else{$('#fxUpdated').textContent='Kurs offline'}
-      }catch{$('#fxUpdated').textContent='Kurs offline'}
-      if(manual)toast('Kurs API gagal; memakai kurs offline');
-    }finally{
-      const rate=c=>fmt(rates[c],'IDR');
-      $('#fxTicker').textContent=`1 USD ${rate('USD')}  ·  1 SGD ${rate('SGD')}  ·  1 KRW ${rate('KRW')}`;
-      if(fxIcon)fxIcon.classList.remove('spin');
-      fxBusy=false;
-    }
-  }
-
-  function modal(content){
-    const root=$('#modalRoot');
-    root.innerHTML=`<div class="modal-wrap"><section class="modal">${content}</section></div>`;
-    const wrap=root.firstElementChild;
-    requestAnimationFrame(()=>wrap.classList.add('open'));
-    wrap.addEventListener('click',e=>{if(e.target===wrap)closeModal()});
-    repaintIcons();return wrap;
-  }
-  function closeModal(){
-    const wrap=$('#modalRoot .modal-wrap');if(!wrap)return;
-    wrap.classList.add('closing');setTimeout(()=>{$('#modalRoot').innerHTML=''},160);
-  }
-
-  function bindAmountFormat(inp,onChange){
-    inp.addEventListener('input',()=>{
-      const p=inp.selectionStart??inp.value.length;
-      const old=inp.value.length;
-      const raw=parseAmount(inp.value);
-      inp.value=raw?new Intl.NumberFormat('id-ID').format(raw):'';
-      const nextPos=Math.max(0,p+(inp.value.length-old));
-      try{inp.setSelectionRange(nextPos,nextPos)}catch{}
-      if(onChange)onChange(raw);
-    });
-  }
-
-  function openGoalModal(existing){
-    const g=existing?{...existing}:null;const isEdit=!!g;
-    const initial={nama_goal:g?.nama_goal||'',jenis_aset:g?.jenis_aset||'Tabungan Biasa',mata_uang:g?.mata_uang||'IDR',target_dana:g?.target_dana||'',modal_awal:g?.modal_awal||'',dana_terkumpul:g?.dana_terkumpul||'',tenggat_waktu:g?.tenggat_waktu||'',ikon:g?.ikon||''};
-    modal(`<div class="mb-5 flex items-start justify-between"><div><p class="eyebrow mb-1">${isEdit?'PERBARUI RENCANA':'MULAI MERENCANAKAN'}</p><h2 class="display text-2xl font-extrabold">${isEdit?'Edit target':'Target baru'}</h2></div><button class="icon-btn" onclick="closeModal()">${icon('x')}</button></div>
-    <form id="goalForm" class="space-y-4">
-      <div><label class="label">Nama tujuan</label><input class="input" name="nama_goal" placeholder="Contoh: Dana pendidikan" maxlength="80" required value="${esc(initial.nama_goal)}"></div>
-      <div class="grid grid-cols-2 gap-3">
-        <div><label class="label">Jenis aset</label><select class="input" name="jenis_aset">${assetTypes.map(v=>`<option ${v===initial.jenis_aset?'selected':''}>${v}</option>`).join('')}</select></div>
-        <div><label class="label">Mata uang aset</label><select class="input" name="mata_uang">${currencies.map(v=>`<option ${v===initial.mata_uang?'selected':''}>${v}</option>`).join('')}</select></div>
-      </div>
-      <div>
-        <label class="label">Target dana <span class="text-[#718098]">(selalu dalam IDR)</span></label>
-        <input class="input amount" name="target_dana" inputmode="numeric" placeholder="0" value="${initial.target_dana?new Intl.NumberFormat('id-ID').format(initial.target_dana):''}" required>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <button type="button" class="quick-chip target-chip" data-val="10000000">Rp 10 Jt</button>
-          <button type="button" class="quick-chip target-chip" data-val="50000000">Rp 50 Jt</button>
-          <button type="button" class="quick-chip target-chip" data-val="100000000">Rp 100 Jt</button>
+        <div class="mt-1 flex items-center gap-2 flex-wrap">
+          <span class="tag"><span class="dot" style="background:${a.color}"></span>${a.label} · ${g.mata_uang}</span>
+          <span class="tag faint">${deadlineLabel(g.tenggat_waktu)}</span>
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div><label class="label">${['Bond','Stock'].includes(initial.jenis_aset)?'Modal awal':'Setoran awal'}</label><input class="input amount" name="modal_awal" inputmode="numeric" placeholder="0" value="${initial.modal_awal?new Intl.NumberFormat('id-ID').format(initial.modal_awal):''}"><p id="modalPreview" class="mt-1 text-[11px] text-[#718098] min-h-4"></p></div>
-        <div><label class="label">Nilai terkumpul saat ini</label><input class="input amount" name="dana_terkumpul" inputmode="numeric" placeholder="0" value="${initial.dana_terkumpul?new Intl.NumberFormat('id-ID').format(initial.dana_terkumpul):''}"><p id="currentPreview" class="mt-1 text-[11px] text-[#718098] min-h-4"></p></div>
+    </div>
+    <div class="mt-3.5 flex items-end justify-between gap-3">
+      <div class="min-w-0">
+        <p class="mono text-[18px] leading-tight truncate">${native}</p>
+        <p class="mono text-[11.5px] muted mt-0.5 truncate">${sub}</p>
       </div>
-      <div><label class="label">Tenggat waktu</label><input class="input" type="date" name="tenggat_waktu" value="${esc(initial.tenggat_waktu)}" ${isEdit?'':`min="${today()}"`}></div>
-      <button id="saveButton" class="btn-primary flex w-full items-center justify-center gap-2" type="submit"><span>Simpan target</span></button>
-    </form>`);
+      <div class="flex-none flex items-center gap-1.5">${done ? '<span class="done-badge"><i data-lucide="sparkles"></i>Tercapai</span>' : ''}${plBadge(pl)}</div>
+    </div>
+    <div class="track mt-3"><div class="fill" style="transform:scaleX(${clamp(p, 0, 1)})"></div></div>
+  </button>`;
+}
 
-    const form=$('#goalForm'),asset=form.elements.jenis_aset,currency=form.elements.mata_uang;
-    const updatePreviews=()=>{
-      const cur=currency.value;
-      const mVal=parseAmount(form.elements.modal_awal.value);
-      const cVal=parseAmount(form.elements.dana_terkumpul.value);
-      $('#modalPreview').textContent=cur!=='IDR'&&mVal?`≈ ${fmt(toIDR(mVal,cur))}`:'';
-      $('#currentPreview').textContent=cur!=='IDR'&&cVal?`≈ ${fmt(toIDR(cVal,cur))}`:'';
-    };
-    form.querySelectorAll('.amount').forEach(inp=>bindAmountFormat(inp,updatePreviews));
-    form.querySelectorAll('.target-chip').forEach(b=>b.onclick=()=>{
-      const inp=form.elements.target_dana;inp.value=new Intl.NumberFormat('id-ID').format(Number(b.dataset.val));inp.dispatchEvent(new Event('input'));
-    });
-    const refreshInputs=()=>{
-      form.querySelector('[name="modal_awal"]').previousElementSibling.textContent=['Bond','Stock'].includes(asset.value)?'Modal awal':'Setoran awal';
-      if(asset.value==='Tabungan Biasa')currency.value='IDR';
-      currency.disabled=asset.value==='Tabungan Biasa';
-      updatePreviews();
-    };
-    asset.addEventListener('change',refreshInputs);
-    currency.addEventListener('change',updatePreviews);
-    refreshInputs();
-
-    form.onsubmit=async e=>{
-      e.preventDefault();
-      const button=$('#saveButton');button.disabled=true;button.innerHTML=`${icon('loader-circle','spin h-4 w-4')}<span>Menyimpan...</span>`;repaintIcons();
-      try{
-        const data=Object.fromEntries(new FormData(form));
-        const starting=parseAmount(data.modal_awal),current=parseAmount(data.dana_terkumpul);
-        const payload={
-          ...(g||{}),...(g?.id?{id:g.id}:{}),
-          nama_goal:data.nama_goal.trim(),jenis_aset:data.jenis_aset,
-          mata_uang:data.jenis_aset==='Tabungan Biasa'?'IDR':currency.value,
-          target_dana:parseAmount(data.target_dana),modal_awal:starting,
-          dana_terkumpul:current||starting,tenggat_waktu:data.tenggat_waktu||null,
-          ikon:g?.ikon||icons[data.jenis_aset],...(g?.created_at?{created_at:g.created_at}:{})
-        };
-        await saveGoal(payload);
-        button.innerHTML=`${icon('check','h-4 w-4')}<span>Tersimpan</span>`;button.classList.add('!bg-[#53dfb2]');repaintIcons();
-        await new Promise(resolve=>setTimeout(resolve,260));
-        closeModal();render();toast(isEdit?'Target diperbarui':'Target berhasil dibuat');
-      }catch(err){console.error('Save goal:',err);button.disabled=false;button.innerHTML='<span>Simpan target</span>';toast('Gagal menyimpan: '+err.message)}
-    };
+function renderList(animate = false) {
+  const host = $('#goalList');
+  host.classList.remove('list-animate');
+  if (state.loading) { host.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>'; return; }
+  if (state.error) {
+    host.innerHTML = `<div class="goal-card text-center py-8" style="--c:var(--neg)">
+      <div class="icon-tile mx-auto"><i data-lucide="cloud-off"></i></div>
+      <p class="mt-3 font-semibold">Gagal memuat data</p>
+      <p class="text-[12.5px] muted mt-1 px-4">${esc(state.error)}</p>
+      <button type="button" class="btn-secondary px-5 mt-4" data-action="retry"><i data-lucide="refresh-cw"></i>Coba lagi</button></div>`;
+    icons(); return;
   }
-
-  function openDetail(id){
-    const g=goals.find(x=>String(x.id)===String(id));if(!g)return;
-    const invested=['Bond','Stock'].includes(g.jenis_aset),gain=profit(g),current=toIDR(g.dana_terkumpul,g.mata_uang);
-    const pct=Number(g.target_dana)?Math.min(current/Number(g.target_dana)*100,100):0;
-    pendingGoal=null;
-    modal(`<div class="mb-5 flex items-start justify-between"><div class="flex items-center gap-3"><div class="grid h-12 w-12 place-items-center rounded-2xl" style="background:${assetColors[g.jenis_aset]}20;color:${assetColors[g.jenis_aset]}">${icon(g.ikon||icons[g.jenis_aset])}</div><div><p class="eyebrow">${esc(g.jenis_aset)}</p><h2 class="display text-xl font-extrabold">${esc(g.nama_goal)}</h2></div></div><button class="icon-btn" onclick="closeModal()">${icon('x')}</button></div>
-    <div class="rounded-2xl bg-[#0d1425] p-5"><p class="eyebrow">NILAI TERKUMPUL</p><p class="display money mt-2 text-3xl font-extrabold">${fmt(g.dana_terkumpul,g.mata_uang)}</p>${g.mata_uang!=='IDR'?`<p class="money mt-1 text-sm text-[#9da9bf]">≈ ${fmt(current)} IDR · kurs langsung</p>`:''}<div class="progress mt-4"><i style="width:${pct}%;background:${pct>=100?'#53dfb2':assetColors[g.jenis_aset]}"></i></div><div class="mt-2 flex justify-between text-xs text-[#8b96ad]"><span>${pct.toFixed(1)}% tercapai</span><span class="money">Target ${fmt(g.target_dana)}</span></div></div>
-    <div class="my-4 grid grid-cols-2 gap-3"><div class="rounded-2xl bg-white/[.04] p-4"><p class="eyebrow">${invested?'MODAL AWAL':'TENGGAT'}</p><p class="money mt-2 text-sm font-bold">${invested?fmt(g.modal_awal,g.mata_uang):dateLabel(g.tenggat_waktu)}</p></div>${invested?`<div class="rounded-2xl bg-white/[.04] p-4"><p class="eyebrow">PROFIT / LOSS</p><p class="mt-2 text-sm font-bold ${gain>=0?'text-[#53dfb2]':'text-rose-300'}">${gain>=0?'+':''}${gain.toFixed(2)}%</p></div>`:`<div class="rounded-2xl bg-white/[.04] p-4"><p class="eyebrow">MATA UANG</p><p class="mt-2 text-sm font-bold">${esc(g.mata_uang)}</p></div>`}</div>
-    <div class="grid grid-cols-2 gap-3"><button class="btn-primary" onclick="openUpdate('${esc(g.id)}','deposit')">${invested?'Setor modal (+)':'Tambah setoran (+)'}</button>${invested?`<button class="rounded-[14px] border border-white/10 bg-white/[.05] px-4 py-3 text-sm font-bold hover:bg-white/10 transition" onclick="openUpdate('${esc(g.id)}','market')">Update nilai pasar</button>`:`<button class="rounded-[14px] border border-white/10 bg-white/[.05] px-4 py-3 text-sm font-bold hover:bg-white/10 transition" onclick="editGoal('${esc(g.id)}')">Edit target</button>`}</div>
-    <div class="mt-4 flex justify-between"><button class="text-xs font-semibold text-[#9da9bf] hover:text-white transition" onclick="editGoal('${esc(g.id)}')">Edit detail</button><button id="deleteGoal" class="text-xs font-semibold text-rose-300 hover:text-rose-200 transition" onclick="confirmDelete('${esc(g.id)}')">Hapus target</button></div>`);
-    applyPrivacy();
+  const list = state.goals.filter((g) => state.filter === 'all' || ASSET[g.jenis_aset].key === state.filter);
+  if (!list.length) {
+    const label = state.filter === 'all' ? '' : ASSET[ASSET_BY_KEY[state.filter]].label + ' ';
+    host.innerHTML = `<div class="goal-card text-center py-10 flash" style="--c:var(--accent)">
+      <div class="icon-tile lg mx-auto"><i data-lucide="target"></i></div>
+      <p class="display text-[20px] font-bold mt-4">Belum ada goal ${esc(label)}</p>
+      <p class="text-[13px] muted mt-1.5 px-6">Tetapkan target, pilih asetnya, dan pantau progresnya dalam Rupiah.</p>
+      <button type="button" class="btn-secondary px-5 mt-5" data-action="new"><i data-lucide="plus"></i>Buat goal ${esc(label)}</button></div>`;
+    icons(); return;
   }
-  function editGoal(id){const g=goals.find(x=>String(x.id)===String(id));closeModal();setTimeout(()=>openGoalModal(g),175)}
-  function confirmDelete(id){
-    if(pendingGoal!==String(id)){
-      pendingGoal=String(id);$('#deleteGoal').textContent='Yakin? Klik sekali lagi';
-      setTimeout(()=>{if(pendingGoal===String(id)){pendingGoal=null;const b=$('#deleteGoal');if(b)b.textContent='Hapus target'}},3000);
+  host.innerHTML = list.map((g, i) => cardHTML(g, i, !animate && state.flashId === g.id)).join('');
+  state.flashId = null;
+  if (animate && !REDUCED.matches) { void host.offsetWidth; host.classList.add('list-animate'); }
+  icons();
+  // kartu sumber tetap "terangkat" selama detail terbuka
+  const ds = $('#detailSheet');
+  if (!ds.hidden && state.detailId != null) {
+    const src = $(`.goal-card[data-id="${CSS.escape(String(state.detailId))}"]`, host);
+    if (src) { src.classList.add('is-source'); ds._source = src; }
+  }
+}
+
+/* =====================================================================
+   Input nominal: pemisah ribuan real-time, chips cepat
+   ===================================================================== */
+function fmtRaw(raw, dec) {
+  const s = String(raw).replace(/[^\d,]/g, '');
+  const [intRaw, ...rest] = s.split(',');
+  const int = intRaw.replace(/^0+(?=\d)/, '');
+  const intFmt = int ? int.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+  if (dec > 0 && s.includes(',')) return (intFmt || '0') + ',' + rest.join('').slice(0, dec);
+  return intFmt;
+}
+const parseMoney = (str) => Number(String(str || '').replace(/\./g, '').replace(',', '.')) || 0;
+function setMoney(input, n) {
+  const dec = CUR[input.dataset.cur || 'IDR'].dec;
+  const v = Math.max(0, Number(n) || 0);
+  input.value = v ? fmtRaw(String(+v.toFixed(dec)).replace('.', ','), dec) : '';
+  input.dispatchEvent(new Event('money', { bubbles: true }));
+}
+function attachMoney(input) {
+  input.addEventListener('input', (e) => {
+    const dec = CUR[input.dataset.cur || 'IDR'].dec;
+    let v = input.value, pos = input.selectionStart ?? v.length;
+    // titik / koma yang diketik = pemisah desimal (jika mata uang mendukung)
+    if (e.data === '.' || e.data === ',') {
+      const ch = v[pos - 1];
+      if (ch === '.' || ch === ',') {
+        const rest = v.slice(0, pos - 1) + v.slice(pos);
+        const rep = dec > 0 && !rest.includes(',') ? ',' : '';
+        v = v.slice(0, pos - 1) + rep + v.slice(pos); pos = pos - 1 + rep.length;
+      }
+    }
+    const sig = v.slice(0, pos).replace(/[^\d,]/g, '').length;
+    const out = fmtRaw(v, dec);
+    input.value = out;
+    let i = 0, c = 0; while (i < out.length && c < sig) { if (/[\d,]/.test(out[i])) c++; i++; }
+    try { input.setSelectionRange(i, i); } catch {}
+    input.dispatchEvent(new Event('money', { bubbles: true }));
+  });
+}
+function renderChips(host, input, amounts, cur, { pct = false } = {}) {
+  host.innerHTML = amounts.map((a) => `<button type="button" class="chip" data-amt="${a}">${pct ? (a > 0 ? '+' : '−') + Math.abs(a) + '%' : '+' + chipLabel(a, cur)}</button>`).join('') +
+    `<button type="button" class="chip ghost" data-amt="clear" aria-label="Kosongkan">Hapus</button>`;
+  host.onclick = (e) => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    if (b.dataset.amt === 'clear') { setMoney(input, 0); input.focus({ preventScroll: true }); return; }
+    const a = Number(b.dataset.amt), cur0 = parseMoney(input.value);
+    setMoney(input, pct ? (cur0 || Number(input.dataset.base || 0)) * (1 + a / 100) : cur0 + a);
+    navigator.vibrate?.(8);
+  };
+}
+
+/* =====================================================================
+   Sheets (modal) — spring masuk, keluar cepat, shared element
+   ===================================================================== */
+const openSheets = [];
+function lockScroll() { document.body.classList.toggle('no-scroll', openSheets.length > 0 || !$('#lock').hidden); }
+function openSheet(root, fromEl) {
+  if (!root.hidden && !root._closing) return;
+  root.hidden = false; root._closing = false;
+  const panel = $('.sheet-panel', root), backdrop = $('.sheet-backdrop', root);
+  panel.getAnimations().forEach((x) => x.cancel()); backdrop.getAnimations().forEach((x) => x.cancel());
+  panel.style.transform = ''; panel.scrollTop = 0;
+  if (!openSheets.includes(root)) openSheets.push(root);
+  lockScroll();
+  if (REDUCED.matches) return;
+  backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+  if (fromEl) {
+    // Shared-element feel: panel "tumbuh" dari kartu yang ditekan (FLIP)
+    const a = fromEl.getBoundingClientRect(), b = panel.getBoundingClientRect();
+    const dx = a.left - b.left, dy = a.top - b.top, sx = a.width / b.width, sy = a.height / b.height;
+    panel.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, borderRadius: '22px', opacity: .85 },
+      { transform: 'none', borderRadius: getComputedStyle(panel).borderRadius, opacity: 1 },
+    ], { duration: SPRING.duration, easing: SPRING.easing });
+    [...panel.children].forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 320, delay: 110 + i * 40, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
+    fromEl.classList.add('is-source'); root._source = fromEl;
+  } else {
+    panel.animate([{ transform: 'translateY(105%)' }, { transform: 'translateY(0)' }], { duration: SPRING.duration, easing: SPRING.easing });
+  }
+}
+async function closeSheet(root) {
+  if (root.hidden || root._closing) return;
+  root._closing = true;
+  const panel = $('.sheet-panel', root), backdrop = $('.sheet-backdrop', root);
+  if (!REDUCED.matches) {
+    const from = panel.style.transform || 'translateY(0)';
+    const a = panel.animate([{ transform: from, opacity: 1 }, { transform: 'translateY(48px)', opacity: 0 }], { duration: 160, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+    backdrop.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: 'linear', fill: 'forwards' });
+    await a.finished.catch(() => {});
+  }
+  if (!root._closing) return; // dibuka ulang di tengah animasi
+  root.hidden = true; root._closing = false;
+  panel.getAnimations().forEach((x) => x.cancel()); backdrop.getAnimations().forEach((x) => x.cancel());
+  panel.style.transform = '';
+  if (root._source) { root._source.classList.remove('is-source'); root._source = null; }
+  $$('.goal-card.is-source').forEach((c) => c.classList.remove('is-source'));
+  const i = openSheets.indexOf(root); if (i >= 0) openSheets.splice(i, 1);
+  lockScroll();
+  root.dispatchEvent(new Event('sheetclosed'));
+}
+function closeAllSheets() { return Promise.all([...openSheets].map(closeSheet)); }
+function enableSheet(root) {
+  root.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) closeSheet(root); });
+  const panel = $('.sheet-panel', root), grab = $('.sheet-grab', root);
+  let y0 = null, dy = 0, t0 = 0;
+  grab.addEventListener('pointerdown', (e) => { y0 = e.clientY; dy = 0; t0 = performance.now(); grab.setPointerCapture(e.pointerId); panel.getAnimations().forEach((a) => a.cancel()); });
+  grab.addEventListener('pointermove', (e) => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); panel.style.transform = `translateY(${dy}px)`; });
+  const end = () => {
+    if (y0 === null) return; y0 = null;
+    const v = dy / Math.max(1, performance.now() - t0);
+    if (dy > 110 || (v > 0.6 && dy > 30)) { closeSheet(root); return; }
+    const from = panel.style.transform; panel.style.transform = '';
+    if (!REDUCED.matches && from) panel.animate([{ transform: from }, { transform: 'translateY(0)' }], { duration: SPRING.duration, easing: SPRING.easing });
+  };
+  grab.addEventListener('pointerup', end); grab.addEventListener('pointercancel', end);
+}
+
+/* ── Morphing button: Simpan → spinner → centang ──── */
+async function morphRun(btn, task) {
+  if (btn.disabled) return false;
+  btn.disabled = true; btn.classList.add('is-loading');
+  try {
+    await Promise.all([task(), wait(REDUCED.matches ? 0 : 550)]);
+    btn.classList.remove('is-loading'); btn.classList.add('is-success'); navigator.vibrate?.([10, 40, 10]);
+    await wait(REDUCED.matches ? 250 : 650);
+    return true;
+  } catch (err) {
+    btn.classList.remove('is-loading'); btn.disabled = false;
+    toast(err?.message || 'Gagal menyimpan', 'err'); return false;
+  }
+}
+function morphReset(btn) { btn.classList.remove('is-loading', 'is-success'); btn.disabled = false; }
+
+/* ── Konfirmasi 2-klik ───────────────────────────── */
+function twoTap(btn, armedHTML, onConfirm) {
+  if (btn.dataset.armed === '1') {
+    clearTimeout(btn._t); btn.dataset.armed = ''; btn.classList.remove('armed'); btn.innerHTML = btn._orig; icons();
+    onConfirm(); return;
+  }
+  btn.dataset.armed = '1'; btn._orig = btn.innerHTML; btn.innerHTML = armedHTML; btn.classList.add('armed'); icons();
+  navigator.vibrate?.(20);
+  btn._t = setTimeout(() => { if (!btn.isConnected) return; btn.dataset.armed = ''; btn.classList.remove('armed'); btn.innerHTML = btn._orig; icons(); }, 3200);
+}
+
+/* ── Toast ───────────────────────────────────────── */
+function toast(msg, type = 'ok') {
+  const el = document.createElement('div');
+  el.className = 'toast' + (type === 'err' ? ' err' : '');
+  el.innerHTML = `<i data-lucide="${type === 'err' ? 'circle-alert' : 'circle-check'}"></i><span>${esc(msg)}</span>`;
+  $('#toastHost').append(el); icons();
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 200); }, type === 'err' ? 4200 : 2400);
+}
+
+/* =====================================================================
+   Form tambah / edit goal
+   ===================================================================== */
+const form = { jenis: 'Tabungan Biasa', cur: 'IDR', ikon: 'target' };
+function buildFormStatics() {
+  $('#fJenis').innerHTML = Object.entries(ASSET).map(([name, a]) => `<button type="button" data-v="${name}" aria-pressed="false">${a.label}</button>`).join('');
+  $('#fIcons').innerHTML = ICONS.map((ic) => `<button type="button" class="icon-opt" data-v="${ic}" aria-pressed="false" aria-label="${ic}"><i data-lucide="${ic}"></i></button>`).join('');
+  ['fTarget', 'fModal', 'fNilai'].forEach((id) => attachMoney($('#' + id)));
+  $('#fJenis').onclick = (e) => { const b = e.target.closest('button'); if (b) { form.jenis = b.dataset.v; syncForm(true); } };
+  $('#fCur').onclick = (e) => { const b = e.target.closest('button'); if (b) { form.cur = b.dataset.v; syncForm(true); } };
+  $('#fIcons').onclick = (e) => { const b = e.target.closest('button'); if (b) { form.ikon = b.dataset.v; syncForm(); } };
+  $('#goalForm').addEventListener('money', updateFormHints);
+  $('#fTenggat').addEventListener('input', updateFormHints);
+  $('#goalForm').addEventListener('input', (e) => e.target.closest('.field')?.classList.remove('invalid'));
+  $('#goalForm').addEventListener('submit', submitForm);
+}
+function syncForm(currencyMaybeChanged = false) {
+  const a = ASSET[form.jenis];
+  if (!a.currencies.includes(form.cur)) form.cur = a.currencies[0];
+  $$('#fJenis button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === form.jenis)));
+  $$('#fIcons button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === form.ikon)));
+  $('#fCur').innerHTML = a.currencies.map((c) => `<button type="button" data-v="${c}" aria-pressed="${c === form.cur}"><span class="mono">${CUR[c].symbol}</span>${c}</button>`).join('');
+  $('#fRateHint').textContent = form.cur === 'IDR' ? '' : `1 ${form.cur} ≈ ${fmtRate(form.cur, rate(form.cur))}`;
+
+  const inv = form.jenis === 'Bond' || form.jenis === 'Stock';
+  $('#fModalLabel').textContent = inv ? 'Modal awal' : 'Saldo saat ini';
+  $('#fNilaiField').hidden = !inv;
+  ['fModal', 'fNilai'].forEach((id) => {
+    const inp = $('#' + id);
+    if (currencyMaybeChanged && inp.dataset.cur && inp.dataset.cur !== form.cur) {
+      const n = parseMoney(inp.value); inp.dataset.cur = form.cur; setMoney(inp, n);
+    }
+    inp.dataset.cur = form.cur;
+    $(`[data-prefix-for="${id}"]`).textContent = CUR[form.cur].symbol;
+    renderChips($(`[data-chips-for="${id}"]`), inp, CUR[form.cur].chips, form.cur);
+  });
+  renderChips($('[data-chips-for="fTarget"]'), $('#fTarget'), TARGET_CHIPS, 'IDR');
+  updateFormHints();
+}
+function updateFormHints() {
+  const cur = form.cur, inv = form.jenis === 'Bond' || form.jenis === 'Stock';
+  const target = parseMoney($('#fTarget').value), modal = parseMoney($('#fModal').value);
+  const nilaiRaw = $('#fNilai').value, nilai = inv && nilaiRaw ? parseMoney(nilaiRaw) : modal;
+  $('[data-hint-for="fTarget"]').textContent = target ? (cur === 'IDR' ? `Rp ${fmtCompact(target)}` : `≈ ${fmtMoney(target / rate(cur), cur)} dengan kurs hari ini`) : '';
+  $('[data-hint-for="fModal"]').textContent = modal && cur !== 'IDR' ? `≈ ${fmtIDR(toIDR(modal, cur))}` : '';
+  $('[data-hint-for="fNilai"]').textContent = inv && nilaiRaw && cur !== 'IDR' ? `≈ ${fmtIDR(toIDR(nilai, cur))}` : '';
+  const pl = inv && modal > 0 && nilaiRaw ? ((nilai - modal) / modal) * 100 : null;
+  $('#fPlPreview').innerHTML = pl === null ? '' : `<span class="mono" style="color:${pl >= 0 ? 'var(--pos)' : 'var(--neg)'}">P/L ${fmtPct(pl)}</span>`;
+  const d = daysLeft($('#fTenggat').value), remain = target - toIDR(nilai, cur);
+  $('#fMonthly').textContent = d > 0 && remain > 0 ? `≈ Rp ${fmtCompact(remain / Math.max(1, d / 30.44))}/bln` : '';
+}
+function openForm(goal = null, presetKey = null) {
+  state.editingId = goal?.id ?? null;
+  const f = $('#goalForm'); $$('.field', f).forEach((x) => x.classList.remove('invalid')); $$('.err', f).forEach((x) => (x.textContent = ''));
+  morphReset($('#formSave'));
+  form.jenis = goal?.jenis_aset || (presetKey && ASSET_BY_KEY[presetKey]) || (state.filter !== 'all' ? ASSET_BY_KEY[state.filter] : 'Tabungan Biasa');
+  form.cur = goal?.mata_uang || ASSET[form.jenis].currencies[0];
+  form.ikon = goal?.ikon || 'target';
+  ['fModal', 'fNilai'].forEach((id) => ($('#' + id).dataset.cur = form.cur));
+  $('#fNama').value = goal?.nama_goal || '';
+  setMoney($('#fTarget'), goal?.target_dana || 0);
+  setMoney($('#fModal'), goal ? (isInvest(goal) ? goal.modal_awal : goal.dana_terkumpul) : 0);
+  setMoney($('#fNilai'), goal && isInvest(goal) ? goal.dana_terkumpul : 0);
+  const def = new Date(); def.setFullYear(def.getFullYear() + 1);
+  $('#fTenggat').value = goal ? goal.tenggat_waktu || '' : def.toISOString().slice(0, 10);
+  $('#formEyebrow').textContent = goal ? 'Edit goal' : 'Goal baru';
+  $('#formTitle').textContent = goal ? goal.nama_goal : 'Mau menabung untuk apa?';
+  $('#formSaveLabel').textContent = goal ? 'Simpan Perubahan' : 'Simpan Goal';
+  syncForm();
+  icons();
+  openSheet($('#formSheet'));
+  if (!goal && matchMedia('(hover: hover)').matches) setTimeout(() => $('#fNama').focus({ preventScroll: true }), 250);
+}
+function fieldError(name, msg) {
+  const fld = $(`.field[data-field="${name}"]`); fld.classList.add('invalid'); $('.err', fld).textContent = msg;
+  if (!REDUCED.matches) { fld.classList.remove('shake'); void fld.offsetWidth; fld.classList.add('shake'); }
+}
+async function submitForm(e) {
+  e.preventDefault();
+  const inv = form.jenis === 'Bond' || form.jenis === 'Stock';
+  const nama = $('#fNama').value.trim(), target = parseMoney($('#fTarget').value), modal = parseMoney($('#fModal').value);
+  const nilai = inv ? ($('#fNilai').value ? parseMoney($('#fNilai').value) : modal) : modal;
+  const tenggat = $('#fTenggat').value || null;
+  let bad = false;
+  if (!nama) { fieldError('nama', 'Beri nama goal-mu dulu.'); bad = true; }
+  if (target <= 0) { fieldError('target', 'Target dana harus lebih dari 0.'); bad = true; }
+  if (!tenggat) { fieldError('tenggat', 'Pilih tanggal tenggat.'); bad = true; }
+  if (bad) { navigator.vibrate?.(60); $('.field.invalid')?.scrollIntoView({ behavior: REDUCED.matches ? 'auto' : 'smooth', block: 'center' }); return; }
+  const payload = { nama_goal: nama, jenis_aset: form.jenis, mata_uang: form.cur, target_dana: target, modal_awal: modal, dana_terkumpul: nilai, tenggat_waktu: tenggat, ikon: form.ikon };
+  const editing = state.editingId;
+  let saved;
+  const ok = await morphRun($('#formSave'), async () => { saved = normalize(editing != null ? await Store.update(editing, payload) : await Store.create(payload)); });
+  if (!ok) return;
+  if (editing != null) state.goals = state.goals.map((g) => (g.id === editing ? saved : g));
+  else {
+    state.goals.unshift(saved);
+    if (state.filter !== 'all' && state.filter !== ASSET[saved.jenis_aset].key) state.filter = 'all';
+  }
+  state.flashId = saved.id;
+  await closeSheet($('#formSheet'));
+  render();
+  toast(editing != null ? 'Perubahan disimpan' : 'Goal baru ditambahkan');
+}
+
+/* =====================================================================
+   Detail goal + update saldo / nilai pasar
+   ===================================================================== */
+function openDetail(id, cardEl) {
+  const g = state.goals.find((x) => String(x.id) === String(id)); if (!g) return;
+  state.detailId = g.id; state.detailMode = 'setor';
+  renderDetail(g);
+  openSheet($('#detailSheet'), cardEl);
+}
+function renderDetail(g) {
+  const a = ASSET[g.jenis_aset], inv = isInvest(g), p = progress(g), v = valueIDR(g), pl = plPct(g);
+  const remain = Math.max(0, g.target_dana - v), d = daysLeft(g.tenggat_waktu);
+  const months = d > 0 ? Math.max(1, d / 30.44) : null;
+  const modes = inv
+    ? [['setor', 'plus', 'Setor Modal (+)'], ['pasar', 'activity', 'Update Nilai Pasar']]
+    : [['setor', 'plus', 'Setor (+)'], ['tarik', 'minus', 'Tarik (−)']];
+  const plIDR = inv ? toIDR(g.dana_terkumpul - g.modal_awal, g.mata_uang) : 0;
+  $('#detailBody').innerHTML = `
+    <div class="flex items-start gap-3" style="--c:${a.color}">
+      <div class="icon-tile lg"><i data-lucide="${g.ikon}"></i></div>
+      <div class="flex-1 min-w-0 pt-0.5">
+        <p class="tag"><span class="dot" style="background:${a.color}"></span>${a.label} · ${CUR[g.mata_uang].name}</p>
+        <h2 class="display text-[23px] font-bold leading-tight mt-1 break-words">${esc(g.nama_goal)}</h2>
+      </div>
+      <button type="button" class="icon-btn" data-close aria-label="Tutup"><i data-lucide="x"></i></button>
+    </div>
+
+    <div class="mt-6">
+      <div class="flex items-center justify-between">
+        <p class="eyebrow">${inv ? 'Nilai pasar' : 'Dana terkumpul'}</p>
+        <div class="flex items-center gap-1.5">${p >= 1 ? '<span class="done-badge"><i data-lucide="sparkles"></i>Tercapai</span>' : ''}${plBadge(pl)}</div>
+      </div>
+      <p class="mono text-[34px] leading-none mt-2 flex items-baseline gap-1"><span class="text-[18px] muted">${CUR[g.mata_uang].symbol}</span><span id="detailRoll" class="roll"></span></p>
+      ${g.mata_uang !== 'IDR' ? `<p class="mono text-[13px] muted mt-2">≈ ${fmtIDR(v)} <span class="faint">· 1 ${g.mata_uang} = ${fmtRate(g.mata_uang, rate(g.mata_uang))}</span></p>` : ''}
+    </div>
+
+    <div class="mt-5" style="--c:${a.color}">
+      <div class="flex justify-between text-[12px] mb-2"><span class="muted">${fmtNum(p * 100, 1, 1)}% dari ${fmtIDR(g.target_dana)}</span><span class="mono ${remain ? 'muted' : 'text-[var(--accent)]'}">${remain ? 'Kurang Rp ' + fmtCompact(remain) : 'Lunas ✓'}</span></div>
+      <div class="track"><div id="detailBar" class="fill" style="background:${a.color}"></div></div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2.5 mt-5">
+      <div class="stat"><p class="k"><i data-lucide="calendar"></i>Tenggat</p><p class="v">${g.tenggat_waktu ? fmtDate(g.tenggat_waktu) : '—'}</p><p class="s">${deadlineLabel(g.tenggat_waktu)}</p></div>
+      <div class="stat"><p class="k"><i data-lucide="calendar-clock"></i>Perlu / bulan</p><p class="v mono">${months && remain ? 'Rp ' + fmtCompact(remain / months) : '—'}</p><p class="s">${months && remain && g.mata_uang !== 'IDR' ? '≈ ' + fmtMoney(remain / months / rate(g.mata_uang), g.mata_uang) : remain ? 'agar tepat waktu' : 'target tercapai'}</p></div>
+      ${inv ? `
+      <div class="stat"><p class="k"><i data-lucide="wallet"></i>Modal</p><p class="v mono">${fmtMoney(g.modal_awal, g.mata_uang)}</p><p class="s">${g.mata_uang !== 'IDR' ? '≈ ' + fmtIDR(toIDR(g.modal_awal, g.mata_uang)) : 'total disetor'}</p></div>
+      <div class="stat"><p class="k"><i data-lucide="${plIDR >= 0 ? 'trending-up' : 'trending-down'}"></i>Profit / Loss</p><p class="v mono" style="color:${plIDR > 0 ? 'var(--pos)' : plIDR < 0 ? 'var(--neg)' : 'var(--text)'}">${plIDR >= 0 ? '+' : '−'}Rp ${fmtCompact(Math.abs(plIDR))}</p><p class="s">${pl === null ? '—' : fmtPct(pl, 2)}</p></div>` : ''}
+    </div>
+
+    <form id="updForm" class="update-card" novalidate>
+      <div class="seg" id="updModes">${modes.map(([k, ic, l]) => `<button type="button" data-mode="${k}" aria-pressed="${state.detailMode === k}"><i data-lucide="${ic}"></i>${l}</button>`).join('')}</div>
+      <label for="updAmt" id="updLabel" class="field-label mt-4"></label>
+      <div class="money"><span class="money-prefix">${CUR[g.mata_uang].symbol}</span><input id="updAmt" inputmode="decimal" placeholder="0" data-cur="${g.mata_uang}" data-base="${g.dana_terkumpul}" /></div>
+      <div class="chips" id="updChips"></div>
+      <p class="hint" id="updPreview"></p>
+      <p class="err" id="updErr"></p>
+      <div class="mt-4"><button id="updSave" type="submit" class="morph"><span class="m-label"><i data-lucide="check"></i>Simpan</span><span class="m-spin" aria-hidden="true"></span><span class="m-ok" aria-hidden="true"><i data-lucide="check"></i></span></button></div>
+    </form>
+
+    <div class="grid grid-cols-2 gap-2.5 mt-4">
+      <button type="button" class="btn-secondary" data-action="edit"><i data-lucide="pencil"></i>Edit goal</button>
+      <button type="button" class="btn-secondary btn-danger" data-action="delete"><i data-lucide="trash-2"></i>Hapus</button>
+    </div>
+    <p class="text-center text-[11px] faint mt-4">Dibuat ${g.created_at ? fmtDate(String(g.created_at).slice(0, 10)) : '—'}</p>`;
+
+  icons();
+  rollTo($('#detailRoll'), fmtNum(g.dana_terkumpul, CUR[g.mata_uang].dec));
+  requestAnimationFrame(() => { const bar = $('#detailBar'); if (bar) bar.style.transform = `scaleX(${clamp(p, 0, 1)})`; });
+  const amt = $('#updAmt'); attachMoney(amt);
+  amt.addEventListener('money', () => updatePreview(g));
+  $('#updModes').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; state.detailMode = b.dataset.mode; syncUpdMode(g, true); };
+  $('#updForm').addEventListener('submit', (e) => submitUpdate(e, g));
+  syncUpdMode(g, false);
+}
+function syncUpdMode(g, focus) {
+  const m = state.detailMode, amt = $('#updAmt');
+  $$('#updModes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+  $('#updLabel').textContent = { setor: isInvest(g) ? 'Tambah modal (menambah modal & nilai)' : 'Jumlah setoran', tarik: 'Jumlah penarikan', pasar: 'Nilai pasar terbaru' }[m];
+  $('#updErr').textContent = '';
+  if (m === 'pasar') { setMoney(amt, g.dana_terkumpul); renderChips($('#updChips'), amt, [-10, -5, -1, 1, 5, 10], g.mata_uang, { pct: true }); }
+  else { setMoney(amt, 0); renderChips($('#updChips'), amt, CUR[g.mata_uang].chips, g.mata_uang); }
+  updatePreview(g);
+  if (focus && matchMedia('(hover: hover)').matches) amt.focus({ preventScroll: true });
+}
+function computeUpdate(g) {
+  const n = parseMoney($('#updAmt').value), m = state.detailMode;
+  if (m === 'pasar') return { modal_awal: g.modal_awal, dana_terkumpul: n, n };
+  if (m === 'tarik') return { modal_awal: Math.max(0, g.modal_awal - n), dana_terkumpul: g.dana_terkumpul - n, n };
+  return { modal_awal: g.modal_awal + n, dana_terkumpul: g.dana_terkumpul + n, n };
+}
+function updatePreview(g) {
+  const u = computeUpdate(g), el = $('#updPreview');
+  if ((state.detailMode !== 'pasar' && !u.n) || u.dana_terkumpul < 0) { el.textContent = ''; return; }
+  const next = { ...g, ...u };
+  const pl = plPct(next), p = progress(next);
+  el.innerHTML = `→ ${fmtMoney(u.dana_terkumpul, g.mata_uang)}${g.mata_uang !== 'IDR' ? ` ≈ Rp ${fmtCompact(valueIDR(next))}` : ''} · ${fmtNum(p * 100, 1, 1)}%${pl !== null ? ` · <span style="color:${pl >= 0 ? 'var(--pos)' : 'var(--neg)'}">P/L ${fmtPct(pl)}</span>` : ''}`;
+}
+async function submitUpdate(e, g) {
+  e.preventDefault();
+  const u = computeUpdate(g), err = $('#updErr');
+  if (state.detailMode !== 'pasar' && u.n <= 0) { err.textContent = 'Masukkan nominal lebih dari 0.'; return; }
+  if (state.detailMode === 'tarik' && u.dana_terkumpul < 0) { err.textContent = `Saldo tidak cukup (maks. ${fmtMoney(g.dana_terkumpul, g.mata_uang)}).`; return; }
+  if (state.detailMode === 'pasar' && !$('#updAmt').value) { err.textContent = 'Masukkan nilai pasar terbaru.'; return; }
+  if (state.detailMode === 'pasar' && u.n === g.dana_terkumpul) { err.textContent = 'Nilai pasar belum berubah.'; return; }
+  err.textContent = '';
+  let saved;
+  const ok = await morphRun($('#updSave'), async () => { saved = normalize(await Store.update(g.id, { modal_awal: u.modal_awal, dana_terkumpul: u.dana_terkumpul })); });
+  if (!ok) return;
+  state.goals = state.goals.map((x) => (x.id === g.id ? saved : x));
+  render();
+  const prevRoll = $('#detailRoll')?.innerHTML, prevShape = $('#detailRoll')?.dataset.shape;
+  renderDetail(saved);
+  // lanjutkan guliran angka dari nilai sebelumnya
+  const roll = $('#detailRoll');
+  if (roll && prevRoll && prevShape === fmtNum(saved.dana_terkumpul, CUR[saved.mata_uang].dec).replace(/\d/g, '#')) {
+    const target = fmtNum(saved.dana_terkumpul, CUR[saved.mata_uang].dec);
+    roll.innerHTML = prevRoll; roll.dataset.shape = prevShape; void roll.offsetHeight; rollTo(roll, target);
+  }
+  toast(state.detailMode === 'pasar' ? 'Nilai pasar diperbarui' : state.detailMode === 'tarik' ? 'Penarikan dicatat' : 'Setoran dicatat');
+}
+async function deleteGoal(id) {
+  try {
+    await Store.remove(id);
+    state.goals = state.goals.filter((g) => g.id !== id);
+    await closeSheet($('#detailSheet'));
+    render(); toast('Goal dihapus');
+  } catch (err) { toast(err?.message || 'Gagal menghapus', 'err'); }
+}
+
+/* =====================================================================
+   Pengaturan
+   ===================================================================== */
+function renderSettings() {
+  const when = fx.time ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(fx.time) : '—';
+  $('#settingsBody').innerHTML = `
+    <div class="flex items-center justify-between">
+      <div><p class="eyebrow">Pengaturan</p><h2 id="settingsTitle" class="display text-[24px] font-bold mt-1">Brankas kamu</h2></div>
+      <button type="button" class="icon-btn" data-close aria-label="Tutup"><i data-lucide="x"></i></button>
+    </div>
+    <div class="stat mt-5">
+      <p class="k"><i data-lucide="${USE_SUPABASE ? 'database' : 'flask-conical'}"></i>Sumber data</p>
+      <p class="v">${USE_SUPABASE ? 'Supabase Cloud' : 'Mode Demo · localStorage'}</p>
+      <p class="s leading-relaxed">${USE_SUPABASE ? 'Data tersinkron ke tabel <span class="mono">goals</span> di Supabase.' : 'Data tersimpan di browser ini saja. Isi <span class="mono">SUPABASE_URL</span> & <span class="mono">SUPABASE_ANON_KEY</span> di index.html untuk sinkronisasi cloud.'}</p>
+    </div>
+    <div class="stat mt-2.5">
+      <p class="k"><i data-lucide="${fx.status === 'live' ? 'wifi' : 'wifi-off'}"></i>Kurs valas · ${fx.status === 'live' ? 'Live' : fx.status === 'cache' ? 'Cache' : 'Offline'}</p>
+      <p class="v mono text-[13.5px]">USD ${fmtRate('USD', rate('USD'))} · SGD ${fmtRate('SGD', rate('SGD'))} · KRW ${fmtRate('KRW', rate('KRW'))}</p>
+      <p class="s">${fx.status === 'offline' ? 'Memakai kurs cadangan offline' : 'Sumber open.er-api.com · ' + when}</p>
+    </div>
+    <div class="grid gap-2.5 mt-4">
+      <button type="button" class="btn-secondary" data-action="fx"><i data-lucide="refresh-cw"></i>Perbarui kurs</button>
+      <button type="button" class="btn-secondary" data-action="reset-pin"><i data-lucide="key-round"></i>Reset PIN</button>
+      ${USE_SUPABASE ? '' : '<button type="button" class="btn-secondary btn-danger" data-action="reset-demo"><i data-lucide="rotate-ccw"></i>Reset data demo</button>'}
+    </div>
+    <p class="text-[11px] faint mt-4 leading-relaxed">PIN mengunci tampilan di perangkat ini dan otomatis aktif lagi setelah aplikasi ditinggal 1 menit.</p>`;
+  icons();
+}
+
+/* =====================================================================
+   PIN lock
+   ===================================================================== */
+const pin = { mode: 'unlock', buf: '', first: '', busy: false, fails: 0 };
+async function hashPin(p) {
+  const msg = 'harta::' + p;
+  if (window.crypto?.subtle) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(msg));
+    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  let h = 5381; for (const c of msg) h = ((h << 5) + h + c.charCodeAt(0)) | 0; return 'djb2-' + h;
+}
+function buildKeypad() {
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'lock', '0', 'del'];
+  $('#keypad').innerHTML = keys.map((k) => k === 'del'
+    ? `<button type="button" class="key fn" data-k="del" aria-label="Hapus digit"><i data-lucide="delete"></i></button>`
+    : k === 'lock' ? `<span></span>`
+    : `<button type="button" class="key" data-k="${k}">${k}</button>`).join('');
+  $('#keypad').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) pressKey(b.dataset.k); });
+}
+function showLock() {
+  closeAllSheets();
+  pin.buf = ''; pin.first = ''; pin.busy = false;
+  pin.mode = localStorage.getItem(LS.pin) ? 'unlock' : 'create';
+  const el = $('#lock'); el.hidden = false; el.classList.remove('lock-out'); el.classList.add('lock-in');
+  state.unlocked = false; lockScroll(); renderPin();
+}
+function renderPin(msg, isErr) {
+  const copy = {
+    unlock: ['Masukkan PIN', 'Buka brankas goal finansialmu'],
+    create: ['Buat PIN baru', 'Pilih 4 digit untuk mengunci aplikasi'],
+    confirm: ['Konfirmasi PIN', 'Masukkan ulang 4 digit yang sama'],
+  }[pin.mode];
+  $('#pinTitle').textContent = copy[0];
+  const sub = $('#pinSub'); sub.textContent = msg || copy[1]; sub.style.color = isErr ? 'var(--neg)' : '';
+  $('#pinReset').hidden = pin.mode !== 'unlock';
+  renderDots();
+}
+function renderDots(cls = '') {
+  const dots = $('#pinDots'); dots.className = 'pin-dots ' + cls;
+  $$('span', dots).forEach((s, i) => s.classList.toggle('on', i < pin.buf.length));
+}
+async function pressKey(k) {
+  if (pin.busy || $('#lock').hidden) return;
+  if (k === 'del') { pin.buf = pin.buf.slice(0, -1); renderDots(); return; }
+  if (!/^\d$/.test(k) || pin.buf.length >= 4) return;
+  pin.buf += k; renderDots(); navigator.vibrate?.(6);
+  if (pin.buf.length < 4) return;
+  pin.busy = true; await wait(160);
+  try { await submitPin(); } finally { pin.busy = false; }
+}
+async function submitPin() {
+  if (pin.mode === 'create') { pin.first = pin.buf; pin.buf = ''; pin.mode = 'confirm'; renderPin(); return; }
+  if (pin.mode === 'confirm') {
+    if (pin.buf === pin.first) { localStorage.setItem(LS.pin, await hashPin(pin.buf)); await unlock(); toast('PIN berhasil dibuat'); }
+    else { pin.mode = 'create'; pin.first = ''; pinError('PIN tidak cocok, ulangi dari awal'); }
+    return;
+  }
+  if ((await hashPin(pin.buf)) === localStorage.getItem(LS.pin)) { pin.fails = 0; await unlock(); }
+  else { pin.fails++; pinError(pin.fails >= 3 ? `PIN salah (${pin.fails}×). Lupa? Reset di bawah.` : 'PIN salah, coba lagi'); }
+}
+function pinError(msg) {
+  pin.buf = ''; renderPin(msg, true); renderDots('err');
+  const d = $('#pinDots'); if (!REDUCED.matches) { d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); }
+  navigator.vibrate?.([40, 30, 40]);
+}
+async function unlock() {
+  renderDots('ok');
+  const el = $('#lock');
+  await wait(REDUCED.matches ? 0 : 180);
+  el.classList.remove('lock-in'); el.classList.add('lock-out');
+  await wait(REDUCED.matches ? 0 : 300);
+  el.hidden = true; el.classList.remove('lock-out');
+  state.unlocked = true; lockScroll();
+  $('#totalRoll').dataset.shape = ''; // gulirkan saldo dari nol
+  render({ animate: true });
+}
+function resetPinFlow() {
+  localStorage.removeItem(LS.pin);
+  showLock(); toast('PIN direset. Buat PIN baru.');
+}
+
+/* =====================================================================
+   Data & boot
+   ===================================================================== */
+async function loadGoals() {
+  state.loading = true; state.error = null; renderList();
+  try { state.goals = (await Store.list()).map(normalize); }
+  catch (err) { state.error = err?.message || 'Tidak dapat terhubung ke server'; }
+  state.loading = false;
+  render({ animate: state.unlocked });
+}
+
+function makeTouchIcon() {
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 180; const x = c.getContext('2d');
+    x.fillStyle = '#0A0D0C'; x.fillRect(0, 0, 180, 180);
+    const g = x.createRadialGradient(150, 20, 10, 150, 20, 160); g.addColorStop(0, 'rgba(212,244,92,.35)'); g.addColorStop(1, 'rgba(212,244,92,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 180, 180);
+    x.fillStyle = '#D4F45C'; x.font = '800 104px "Bricolage Grotesque", system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('H', 90, 98);
+    $('#appleIcon').href = c.toDataURL('image/png');
+  } catch {}
+}
+
+function bindEvents() {
+  $('#fab').addEventListener('click', () => openForm());
+  $('#lockBtn').addEventListener('click', () => showLock());
+  $('#modeBadge').addEventListener('click', () => { renderSettings(); openSheet($('#settingsSheet')); });
+  $('#pills').addEventListener('click', (e) => {
+    const b = e.target.closest('.pill'); if (!b || b.dataset.filter === state.filter) return;
+    state.filter = b.dataset.filter; renderPills(); renderList(true);
+    b.scrollIntoView({ behavior: REDUCED.matches ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
+  });
+  $('#goalList').addEventListener('click', (e) => {
+    const act = e.target.closest('[data-action]');
+    if (act?.dataset.action === 'retry') return loadGoals();
+    if (act?.dataset.action === 'new') return openForm(null, state.filter !== 'all' ? state.filter : null);
+    const card = e.target.closest('.goal-card[data-id]'); if (card) openDetail(card.dataset.id, card);
+  });
+  $('#detailBody').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-action]'); if (!b) return;
+    const g = state.goals.find((x) => x.id === state.detailId); if (!g) return;
+    if (b.dataset.action === 'edit') { await closeSheet($('#detailSheet')); openForm(g); }
+    if (b.dataset.action === 'delete') twoTap(b, '<i data-lucide="trash-2"></i>Yakin? Tap lagi', () => deleteGoal(g.id));
+  });
+  $('#settingsBody').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-action]'); if (!b) return;
+    if (b.dataset.action === 'fx') { b.innerHTML = '<i data-lucide="loader"></i>Memperbarui…'; icons(); loadFx().then(() => toast(fx.status === 'live' ? 'Kurs terbaru dimuat' : 'Offline — memakai kurs cadangan', fx.status === 'live' ? 'ok' : 'err')); }
+    if (b.dataset.action === 'reset-pin') twoTap(b, '<i data-lucide="key-round"></i>Tap lagi untuk reset PIN', resetPinFlow);
+    if (b.dataset.action === 'reset-demo') twoTap(b, '<i data-lucide="rotate-ccw"></i>Yakin? Semua data demo diganti', async () => { DemoStore.reset(); await closeSheet($('#settingsSheet')); await loadGoals(); toast('Data demo dikembalikan'); });
+  });
+  $('#pinReset').addEventListener('click', (e) => twoTap(e.currentTarget, 'Tap lagi untuk reset PIN', resetPinFlow));
+  ['formSheet', 'detailSheet', 'settingsSheet'].forEach((id) => enableSheet($('#' + id)));
+  $('#detailSheet').addEventListener('sheetclosed', () => { state.detailId = null; });
+
+  document.addEventListener('keydown', (e) => {
+    if (!$('#lock').hidden) {
+      if (/^\d$/.test(e.key)) { pressKey(e.key); const b = $(`.key[data-k="${e.key}"]`); b?.classList.add('press'); setTimeout(() => b?.classList.remove('press'), 120); }
+      else if (e.key === 'Backspace') pressKey('del');
       return;
     }
-    const b=$('#deleteGoal');if(b){b.disabled=true;b.textContent='Menghapus...'}
-    removeGoal(id).then(()=>{closeModal();render();toast('Target dihapus')}).catch(err=>{console.error(err);toast('Gagal menghapus: '+err.message);if(b){b.disabled=false;b.textContent='Hapus target'}});
-  }
-  function openUpdate(id,mode){
-    const g=goals.find(x=>String(x.id)===String(id));if(!g)return;
-    const isMarket=mode==='market';
-    modal(`<div class="mb-5 flex items-start justify-between"><div><p class="eyebrow mb-1">${isMarket?'NILAI INVESTASI':'TAMBAH SETORAN'}</p><h2 class="display text-2xl font-extrabold">${isMarket?'Update nilai pasar':'Setor modal'}</h2></div><button class="icon-btn" onclick="closeModal()">${icon('x')}</button></div>
-    <p class="muted mb-4 text-sm">${esc(g.nama_goal)} · Nilai saat ini <span class="money text-white font-semibold">${fmt(g.dana_terkumpul,g.mata_uang)}</span></p>
-    <form id="updateForm">
-      <label class="label">${isMarket?'Nilai pasar baru':'Jumlah setoran'} (${esc(g.mata_uang)})</label>
-      <input class="input amount" name="amount" inputmode="numeric" placeholder="0" required>
-      <div class="mt-2 flex flex-wrap gap-2">${(g.mata_uang==='IDR'?[100000,500000,1000000]:g.mata_uang==='KRW'?[10000,50000,100000]:[10,50,100]).map(n=>`<button type="button" class="quick-chip" data-val="${n}">${new Intl.NumberFormat('id-ID').format(n)} ${g.mata_uang}</button>`).join('')}</div>
-      <p class="mt-3 text-xs text-[#718098]">${isMarket?'Nilai pasar menggantikan saldo saat ini; modal awal tidak berubah.':'Setoran akan menambah saldo dan modal awal.'}</p>
-      <button id="updateButton" class="btn-primary mt-5 w-full">Simpan perubahan</button>
-    </form>`);
-    const form=$('#updateForm'),input=form.elements.amount;
-    bindAmountFormat(input);
-    form.querySelectorAll('.quick-chip').forEach(b=>b.onclick=()=>{input.value=new Intl.NumberFormat('id-ID').format(Number(b.dataset.val));input.dispatchEvent(new Event('input'))});
-    form.onsubmit=async e=>{
-      e.preventDefault();
-      const val=parseAmount(input.value);if(!val){toast('Masukkan nilai lebih dari 0');return}
-      const button=$('#updateButton');button.disabled=true;button.textContent='Menyimpan...';
-      try{
-        const updated={...g,dana_terkumpul:isMarket?val:Number(g.dana_terkumpul)+val,modal_awal:isMarket?Number(g.modal_awal):Number(g.modal_awal)+val};
-        await saveGoal(updated);
-        button.innerHTML=`${icon('check','h-4 w-4')} Tersimpan`;button.classList.add('!bg-[#53dfb2]');repaintIcons();
-        await new Promise(resolve=>setTimeout(resolve,260));
-        closeModal();render();toast(isMarket?'Nilai pasar diperbarui':'Setoran berhasil dicatat');
-      }catch(err){console.error(err);button.disabled=false;button.textContent='Simpan perubahan';toast('Gagal menyimpan: '+err.message)}
-    };
-  }
-  window.addEventListener('DOMContentLoaded',init);
+    if (e.key === 'Escape' && openSheets.length) closeSheet(openSheets[openSheets.length - 1]);
+  });
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) hiddenAt = Date.now();
+    else if (state.unlocked && localStorage.getItem(LS.pin) && Date.now() - hiddenAt > AUTO_LOCK_MS) showLock();
+  });
+  addEventListener('resize', movePillIndicator);
+  document.fonts?.ready.then(movePillIndicator);
+}
+
+function greet() {
+  const h = new Date().getHours();
+  $('#greeting').textContent = h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam';
+}
+
+(function init() {
+  greet(); buildKeypad(); buildFormStatics(); bindEvents();
+  const mb = $('#modeBadge');
+  mb.classList.add(USE_SUPABASE ? 'cloud' : 'demo');
+  mb.innerHTML = `<i data-lucide="${USE_SUPABASE ? 'database' : 'flask-conical'}"></i><span>${USE_SUPABASE ? 'Cloud' : 'Demo'}</span>`;
+  renderTicker(); icons(); showLock();
+  loadFx(); loadGoals();
+  setInterval(loadFx, 10 * 60_000);
+  if (SUPABASE_URL && SUPABASE_ANON_KEY && !USE_SUPABASE) setTimeout(() => toast('Supabase JS gagal dimuat — memakai Mode Demo', 'err'), 800);
+  document.fonts?.ready.then(makeTouchIcon); setTimeout(makeTouchIcon, 1500);
+})();
 </script>
 </body>
 </html>
